@@ -1,0 +1,2851 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIX Logística 24h | Controle & Programação de Containers</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        button, [role="button"] {
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+        }
+        button i, button span {
+            pointer-events: none;
+        }
+        #main-content-area .bg-white {
+            user-select: none;
+            -webkit-user-select: none;
+            transition: none !important;
+            animation: none !important;
+        }
+        #main-content-area .bg-white * {
+            transition: none !important;
+            animation: none !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- TELA DE LOGIN DO SISTEMA 24H -->
+    <div id="auth-screen" class="fixed inset-0 z-50 bg-[#0d0d0f] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-[#121212] text-white px-6 py-5 flex items-center justify-between border-b border-neutral-800">
+                <div class="flex items-center gap-3">
+                    <div class="bg-black px-3 py-1.5 rounded-xl border border-neutral-800 flex items-center justify-center">
+                        <svg class="h-5 w-auto text-white" viewBox="0 0 220 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo VIX">
+                            <path d="M8 8H20L36 40L52 8H64L41 50H31L8 8Z" fill="currentColor"/>
+                            <rect x="82" y="8" width="11" height="42" rx="1.5" fill="currentColor"/>
+                            <path d="M114 8H129L153 29L129 50H114L138 29L114 8Z" fill="currentColor"/>
+                            <path d="M206 8H191L167 29L191 50H206L182 29L206 8Z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-extrabold tracking-tight text-white">Acesso Restrito • 24h</h2>
+                        <p class="text-[11px] text-neutral-400">Controle & Programação de Containers</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-lock text-blue-400 text-lg"></i>
+            </div>
+
+            <form id="login-form" onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Login / Usuário *</label>
+                    <div class="relative">
+                        <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="login-username" required autocomplete="username" placeholder="Ex: admin ou operador1"
+                            class="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Senha *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="Digite sua senha"
+                            class="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                    </div>
+                </div>
+
+                <p id="login-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl"></p>
+
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-sm font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Entrar no Sistema</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- NAVBAR / TOPO OPERACIONAL VIX -->
+    <header class="bg-[#121212] text-white shadow-lg sticky top-0 z-30 border-b border-neutral-800">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo VIX Oficial -->
+            <div class="flex items-center gap-3.5">
+                <div class="bg-black px-3.5 py-2 rounded-xl border border-neutral-800 shadow-inner flex items-center justify-center" title="VIX">
+                    <svg class="h-5 sm:h-6 w-auto text-white" viewBox="0 0 220 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo VIX">
+                        <path d="M8 8H20L36 40L52 8H64L41 50H31L8 8Z" fill="currentColor"/>
+                        <rect x="82" y="8" width="11" height="42" rx="1.5" fill="currentColor"/>
+                        <path d="M114 8H129L153 29L129 50H114L138 29L114 8Z" fill="currentColor"/>
+                        <path d="M206 8H191L167 29L191 50H206L182 29L206 8Z" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div class="h-8 w-px bg-neutral-800 hidden sm:block"></div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Controle de Containers <span class="text-blue-400">24h</span></h1>
+                        <button onclick="forceCloudSyncNow()" id="cloud-status-badge" title="Clique para sincronizar/testar nuvem agora" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 transition cursor-pointer">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> CONECTANDO NUVEM...
+                        </button>
+                    </div>
+                    <p class="text-xs text-neutral-400 hidden sm:block">VIX • Gestão de Programação, Pátio & Expedição</p>
+                </div>
+            </div>
+
+            <!-- Relógio em Tempo Real + Ações Rápidas -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex flex-col items-end mr-1 sm:mr-2 bg-neutral-900 px-3 py-1.5 rounded-lg border border-neutral-800">
+                    <span id="live-clock" class="font-mono text-xs sm:text-sm font-bold text-blue-400">--:--:--</span>
+                    <span id="live-date" class="text-[10px] sm:text-[11px] text-neutral-400">--/--/----</span>
+                </div>
+
+                <button onclick="copyWhatsAppSummary()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl shadow transition flex items-center gap-2 cursor-pointer" title="Copiar relatório formatado para grupo do turno">
+                    <i class="fa-brands fa-whatsapp text-base"></i>
+                    <span class="hidden sm:inline">Resumo Turno</span>
+                </button>
+
+                <button onclick="exportToCSV()" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 text-xs sm:text-sm font-medium px-3 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer" title="Baixar planilha CSV/Excel">
+                    <i class="fa-solid fa-file-excel text-emerald-400"></i>
+                    <span class="hidden lg:inline">Exportar</span>
+                </button>
+
+                <button onclick="openNewModal()" class="bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md shadow-blue-900/40 transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Programar CNTR</span>
+                </button>
+
+                <button onclick="openUsersModal()" id="btn-manage-users" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold px-3 py-2.5 rounded-xl shadow transition items-center gap-1.5 cursor-pointer" title="Gerenciar logins e senhas da equipe">
+                    <i class="fa-solid fa-users-gear"></i>
+                    <span class="hidden sm:inline">Acessos</span>
+                </button>
+
+                <button onclick="logoutUser()" class="bg-neutral-800 hover:bg-rose-900/70 text-neutral-300 hover:text-white border border-neutral-700 text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer" title="Sair do sistema">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hidden md:inline" id="current-user-label">Sair</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- PAINEL DE KPIs -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+            <button onclick="setStatusFilter('ALL')" id="kpi-ALL" class="kpi-card text-left bg-white p-3.5 rounded-2xl border-2 border-blue-600 shadow-sm hover:shadow transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-slate-500 uppercase">Todos</span>
+                    <span class="p-1.5 rounded-lg bg-slate-100 text-slate-600"><i class="fa-solid fa-layer-group text-xs"></i></span>
+                </div>
+                <div class="text-2xl font-extrabold text-slate-800" id="count-ALL">0</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Total no painel</div>
+            </button>
+
+            <button onclick="setStatusFilter('PROGRAMADO')" id="kpi-PROGRAMADO" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm hover:border-slate-400 transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-slate-600 uppercase">Programados</span>
+                    <span class="p-1.5 rounded-lg bg-slate-100 text-slate-600"><i class="fa-regular fa-calendar-check text-xs"></i></span>
+                </div>
+                <div class="text-2xl font-extrabold text-slate-700" id="count-PROGRAMADO">0</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Aguardando vazio</div>
+            </button>
+
+            <button onclick="setStatusFilter('VAZIO_PATIO')" id="kpi-VAZIO_PATIO" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm hover:border-amber-400 transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-amber-700 uppercase">Vazio Pátio</span>
+                    <span class="p-1.5 rounded-lg bg-amber-100 text-amber-700"><i class="fa-solid fa-trailer text-xs"></i></span>
+                </div>
+                <div class="text-2xl font-extrabold text-amber-600" id="count-VAZIO_PATIO">0</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Pronto p/ doca</div>
+            </button>
+
+            <button onclick="setStatusFilter('CARREGANDO')" id="kpi-CARREGANDO" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-400 transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-blue-700 uppercase">Carregando</span>
+                    <span class="p-1.5 rounded-lg bg-blue-100 text-blue-700"><i class="fa-solid fa-boxes-packing text-xs"></i></span>
+                </div>
+                <div class="text-2xl font-extrabold text-blue-600" id="count-CARREGANDO">0</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Em estufagem na doca</div>
+            </button>
+
+            <button onclick="setStatusFilter('CARREGADO_NF')" id="kpi-CARREGADO_NF" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm hover:border-purple-400 transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-purple-700 uppercase">Aguard. NF</span>
+                    <span class="p-1.5 rounded-lg bg-purple-100 text-purple-700"><i class="fa-solid fa-file-invoice text-xs"></i></span>
+                </div>
+                <div class="text-2xl font-extrabold text-purple-600" id="count-CARREGADO_NF">0</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Cheio / Faturar</div>
+            </button>
+
+            <button onclick="setStatusFilter('PARA_RETIRAR')" id="kpi-PARA_RETIRAR" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm hover:border-emerald-400 transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-emerald-700 uppercase">Para Retirar</span>
+                    <span class="p-1.5 rounded-lg bg-emerald-100 text-emerald-700"><i class="fa-solid fa-truck-pickup text-xs"></i></span>
+                </div>
+                <div class="text-2xl font-extrabold text-emerald-600" id="count-PARA_RETIRAR">0</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">NF ok / Liberado</div>
+            </button>
+
+            <button onclick="setStatusFilter('RETIRADO')" id="kpi-RETIRADO" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm hover:border-teal-500 transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-teal-800 uppercase">Retirados</span>
+                    <span class="p-1.5 rounded-lg bg-teal-100 text-teal-800"><i class="fa-solid fa-circle-check text-xs"></i></span>
+                </div>
+                <div class="text-2xl font-extrabold text-teal-700" id="count-RETIRADO">0</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Saída concluída</div>
+            </button>
+        </section>
+
+        <!-- BARRA DE FILTROS -->
+        <section class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div id="client-tabs" class="flex items-center gap-1.5 flex-wrap"></div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative flex-1 sm:w-56">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="search-input" oninput="renderApp()" placeholder="Buscar CNTR, Booking, Destino, NF..." 
+                            class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                    </div>
+
+                    <div class="relative">
+                        <select id="armador-filter" onchange="setArmadorFilter(this.value)" 
+                            class="px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="TODOS">Todos Armadores</option>
+                            <option value="LOGIN">Armador: LOGIN</option>
+                            <option value="MERCOSUL">Armador: MERCOSUL</option>
+                            <option value="MSC">Armador: MSC</option>
+                            <option value="MAERSK">Armador: MAERSK</option>
+                            <option value="CMA CGM">Armador: CMA CGM</option>
+                            <option value="HAPAG-LLOYD">Armador: HAPAG-LLOYD</option>
+                            <option value="OUTRO">Armador: OUTRO</option>
+                        </select>
+                    </div>
+
+                    <div class="bg-slate-100 p-1 rounded-xl border border-slate-200 flex items-center">
+                        <button onclick="setViewMode('TABLE')" id="btn-view-TABLE" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-white text-slate-800 shadow-sm transition cursor-pointer">
+                            <i class="fa-solid fa-table-list"></i>
+                            <span>Lista</span>
+                        </button>
+                        <button onclick="setViewMode('KANBAN')" id="btn-view-KANBAN" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-500 hover:text-slate-800 transition cursor-pointer">
+                            <i class="fa-solid fa-columns"></i>
+                            <span>Kanban Pátio</span>
+                        </button>
+                        <button onclick="setViewMode('DASHBOARD')" id="btn-view-DASHBOARD" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-500 hover:text-slate-800 transition cursor-pointer">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <span>Dashboard</span>
+                        </button>
+                    </div>
+
+                    <button onclick="refreshScreenData()" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition cursor-pointer" title="Atualizar tela e sincronizar">
+                        <i class="fa-solid fa-arrows-rotate text-sm"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ÁREA PRINCIPAL -->
+        <section id="main-content-area" class="min-h-[450px]"></section>
+
+    </main>
+
+    <!-- RODAPÉ -->
+    <footer class="bg-white border-t border-slate-200 py-3 px-6 text-xs text-slate-500 flex flex-wrap justify-between items-center gap-2">
+        <div><strong class="text-slate-800">VIX</strong> • Sistema Operacional de Programação & Pátio 24h • <span id="footer-sync-info" class="text-emerald-600 font-semibold">Sincronizado (Nuvem + Cache Local)</span></div>
+        <div class="flex items-center gap-4">
+            <span><i class="fa-solid fa-circle text-amber-500 text-[8px] mr-1"></i>Vazio no Pátio</span>
+            <span><i class="fa-solid fa-circle text-blue-600 text-[8px] mr-1"></i>Em Carregamento</span>
+            <span><i class="fa-solid fa-circle text-emerald-500 text-[8px] mr-1"></i>Para Retirar</span>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: PROGRAMAR / EDITAR CONTAINER -->
+    <div id="container-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <h2 id="modal-title" class="text-base font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-box text-blue-400"></i>
+                    <span>Programar Novo Container</span>
+                </h2>
+                <button onclick="closeModal('container-modal')" class="text-slate-400 hover:text-white transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="container-form" onsubmit="saveContainer(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="edit-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Operação / Cliente *</label>
+                        <div class="flex items-center gap-1.5">
+                            <select id="form-client" onchange="handleOperationChange()" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                            <button type="button" onclick="openAddClientModal()" title="Adicionar novo cliente" class="px-3 py-2 text-xs font-bold bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-300 rounded-xl transition shrink-0 cursor-pointer">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Armador *</label>
+                        <select id="form-armador" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="MERCOSUL">MERCOSUL</option>
+                            <option value="LOGIN">LOGIN</option>
+                            <option value="MSC">MSC</option>
+                            <option value="MAERSK">MAERSK</option>
+                            <option value="CMA CGM">CMA CGM</option>
+                            <option value="HAPAG-LLOYD">HAPAG-LLOYD</option>
+                            <option value="OUTRO">OUTRO</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Status Atual *</label>
+                        <select id="form-status" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="PROGRAMADO">1. Programado (Aguardando Vazio)</option>
+                            <option value="VAZIO_PATIO">2. Vazio no Pátio</option>
+                            <option value="CARREGANDO">3. Em Carregamento</option>
+                            <option value="CARREGADO_NF">4. Carregado (Aguardando NF)</option>
+                            <option value="PARA_RETIRAR">5. Liberado para Retirada</option>
+                            <option value="RETIRADO">6. Retirado (Saída Concluída)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">
+                            Nº Container <span class="text-slate-400 font-normal normal-case">(Opcional na prog.)</span>
+                        </label>
+                        <input type="text" id="form-cntr" maxlength="11" placeholder="A definir na chegada"
+                            class="w-full px-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Booking *</label>
+                        <input type="text" id="form-booking" required placeholder="Ex: LM0522960" 
+                            class="w-full px-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Destino do Container</label>
+                        <input type="text" id="form-destination" placeholder="Ex: Navegantes - SC / Santos - SP" 
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Doca / Vaga Pátio</label>
+                        <input type="text" id="form-dock" placeholder="Ex: Doca 03 / Vaga A2" 
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Data/Hora Programação *</label>
+                        <input type="datetime-local" id="form-sched-time" required 
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-rose-700 uppercase mb-1">Data/Hora Navio (Deadline)</label>
+                        <input type="datetime-local" id="form-deadline-time" 
+                            class="w-full px-3 py-2 text-sm bg-rose-50/40 border border-rose-200 rounded-xl focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div id="repeat-program-wrapper" class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="text-xs text-blue-900">
+                        <span class="font-bold block"><i class="fa-regular fa-clone mr-1"></i>Quantidade de Containers (Mesmo Dia, Booking e Deadline)</span>
+                        <span class="text-blue-700">Gera várias programações idênticas para o mesmo dia e mesmo navio.</span>
+                    </div>
+                    <select id="form-repeat-days" class="px-3 py-1.5 text-xs font-bold bg-white border border-blue-300 rounded-lg text-blue-900 focus:outline-none">
+                        <option value="1">1 container</option>
+                        <option value="2">2 containers</option>
+                        <option value="3">3 containers</option>
+                        <option value="4">4 containers</option>
+                        <option value="5">5 containers</option>
+                        <option value="6">6 containers</option>
+                        <option value="8">8 containers</option>
+                        <option value="10">10 containers</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Chegada Vazio</label>
+                        <input type="datetime-local" id="form-arrival-time" 
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Início Carregamento</label>
+                        <input type="datetime-local" id="form-load-start" 
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Fim Carregamento</label>
+                        <input type="datetime-local" id="form-load-end" 
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nº Lacre</label>
+                        <input type="text" id="form-seal" placeholder="Ex: 1929146" 
+                            class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">NF Faturada</label>
+                        <input type="text" id="form-nf" placeholder="Ex: 8010/8011" 
+                            class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Data/Hora Faturamento</label>
+                        <input type="datetime-local" id="form-nf-time" 
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Data/Hora Retirada</label>
+                        <input type="datetime-local" id="form-pickup-time" 
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Observações / Ocorrências</label>
+                        <input type="text" id="form-obs" placeholder="Ex: VERIFICAR LACRE ROMPIDO, Avaria, Prioridade..." 
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeModal('container-modal')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-save-container" class="px-5 py-2.5 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md transition cursor-pointer">
+                        Salvar Registro
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 5: CONFIRMAR EXCLUSÃO DE REGISTRO -->
+    <div id="delete-confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-rose-950 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+                    <span>Confirmar Exclusão</span>
+                </h3>
+                <button onclick="closeModal('delete-confirm-modal')" class="text-rose-200 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-sm text-slate-700">
+                    Deseja realmente excluir esta programação de container? Esta ação removerá o registro do painel e da nuvem.
+                </p>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+                    <div><span class="text-slate-400 font-semibold">Operação:</span> <strong id="delete-confirm-client" class="text-slate-800">-</strong></div>
+                    <div><span class="text-slate-400 font-semibold">Container:</span> <strong id="delete-confirm-cntr" class="font-mono text-slate-900">-</strong></div>
+                    <div><span class="text-slate-400 font-semibold">Booking:</span> <strong id="delete-confirm-booking" class="font-mono text-slate-700">-</strong></div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('delete-confirm-modal')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="confirmDeleteContainer()" class="px-5 py-2 text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Sim, Excluir</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: AVANÇO RÁPIDO DE ETAPA -->
+    <div id="step-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 id="step-modal-title" class="text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-forward-step text-emerald-400"></i>
+                    <span>Avançar Etapa</span>
+                </h3>
+                <button onclick="closeModal('step-modal')" class="text-slate-400 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="step-form" onsubmit="confirmStepTransition(event)" class="p-5 space-y-4">
+                <input type="hidden" id="step-container-id">
+                <input type="hidden" id="step-target-status">
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-slate-400 font-semibold">Container:</span>
+                        <strong id="step-cntr-display" class="font-mono text-slate-900 ml-1">-</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 font-semibold">Hora:</span>
+                        <strong id="step-time-display" class="font-mono text-blue-700 ml-1">-</strong>
+                    </div>
+                </div>
+
+                <div id="step-dynamic-fields" class="space-y-3"></div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Observações / Ocorrências</label>
+                    <input type="text" id="step-obs" placeholder="Opcional..."
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('step-modal')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow cursor-pointer">
+                        Confirmar Etapa
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="toast-msg">Notificação</span>
+    </div>
+
+    <!-- MODAL 3: GERENCIAR ACESSOS / USUÁRIOS -->
+    <div id="users-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-users-gear text-amber-400"></i>
+                    <span>Gerenciar Acessos (Logins e Senhas)</span>
+                </h3>
+                <button onclick="closeModal('users-modal')" class="text-slate-400 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-5 max-h-[82vh] overflow-y-auto">
+                <form id="create-user-form" onsubmit="createSystemUser(event)" class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3">
+                    <div class="text-xs font-extrabold text-slate-700 uppercase">Adicionar ou Atualizar Usuário</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input type="text" id="new-user-login" required placeholder="Login (ex: turno2)"
+                            class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <input type="password" id="new-user-password" required placeholder="Senha"
+                            class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <select id="new-user-role" class="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="OPERADOR">OPERADOR</option>
+                            <option value="ADMIN">ADMIN</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 rounded-xl transition cursor-pointer">
+                        <i class="fa-solid fa-user-plus mr-1"></i> Salvar Acesso
+                    </button>
+                </form>
+
+                <div class="space-y-2">
+                    <div class="text-xs font-extrabold text-slate-600 uppercase">Usuários Cadastrados</div>
+                    <div id="users-list-container" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: ADICIONAR NOVO CLIENTE -->
+    <div id="add-client-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-building-circle-plus text-blue-400"></i>
+                    <span>Adicionar Novo Cliente</span>
+                </h3>
+                <button onclick="closeModal('add-client-modal')" class="text-slate-400 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="add-client-form" onsubmit="saveNewClient(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nome do Cliente / Operação *</label>
+                    <input type="text" id="new-client-name" required maxlength="25" placeholder="Ex: SAMSUNG, LG, PHILCO..."
+                        class="w-full px-3 py-2 text-sm uppercase bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Cor de Identificação *</label>
+                    <select id="new-client-color" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <option value="emerald">Verde Esmeralda</option>
+                        <option value="cyan">Azul Ciano</option>
+                        <option value="indigo">Índigo</option>
+                        <option value="fuchsia">Fúcsia / Magenta</option>
+                        <option value="orange">Laranja</option>
+                        <option value="teal">Turquesa</option>
+                        <option value="sky">Azul Céu</option>
+                        <option value="rose">Vermelho / Vinho</option>
+                        <option value="amber">Âmbar</option>
+                        <option value="violet">Roxo</option>
+                    </select>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('add-client-modal')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow cursor-pointer">
+                        Salvar Cliente
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- BANNER DE DIAGNÓSTICO DO BANCO NA NUVEM -->
+    <div id="firebase-help-banner" class="hidden fixed inset-x-0 bottom-0 z-50 bg-rose-950 text-white border-t-2 border-rose-500 p-4 shadow-2xl">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="space-y-1 text-xs">
+                <div class="font-extrabold text-sm text-rose-300 flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>ATIVE O REALTIME DATABASE NO FIREBASE (<span id="firebase-err-label">rtdb-pendente</span>)</span>
+                </div>
+                <p class="text-rose-100">
+                    Para liberar a nuvem sem limite diário de leituras: abra o <strong>Console do Firebase</strong> &rarr; projeto <strong>vix-containers-24h</strong> &rarr; <strong>Realtime Database</strong> &rarr; <strong>Criar banco de dados</strong> &rarr; <strong>Modo de teste</strong>.
+                </p>
+            </div>
+            <button onclick="forceCloudSyncNow()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-xl whitespace-nowrap cursor-pointer">
+                Já ativei, Sincronizar!
+            </button>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT: LÓGICA DO SISTEMA 24H + SINCRONIZAÇÃO REALTIME DATABASE + CACHE LOCAL -->
+    <script type="module">
+        const firebaseConfig = {
+            apiKey: "AIzaSyACRnshkV_Q7ISFRYjwJAVzHGJdgN-rbpw",
+            authDomain: "vix-containers-24h.firebaseapp.com",
+            databaseURL: "https://vix-containers-24h-default-rtdb.firebaseio.com",
+            projectId: "vix-containers-24h",
+            storageBucket: "vix-containers-24h.firebasestorage.app",
+            messagingSenderId: "146873590527",
+            appId: "1:146873590527:web:543e885e6e25118a8262ca",
+            measurementId: "G-Y8PSDRMG60"
+        };
+
+        const RTDB_BASE = firebaseConfig.databaseURL.replace(/\/$/, '');
+
+        async function rtdbFetchJson(path, options = {}, ms = 7000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
+            try {
+                const url = `${RTDB_BASE}/${path}.json`;
+                const res = await fetch(url, { ...options, signal: controller.signal });
+                if (!res.ok) {
+                    if (res.status === 401 || res.status === 403) throw new Error('permission-denied');
+                    if (res.status === 404) throw new Error('rtdb-not-created');
+                    throw new Error(`HTTP_${res.status}`);
+                }
+                return await res.json();
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function rtdbUpsertDoc(collectionName, docId, dataObj) {
+            return rtdbFetchJson(`${collectionName}/${encodeURIComponent(docId)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dataObj)
+            });
+        }
+
+        async function rtdbDeleteDoc(collectionName, docId) {
+            return rtdbFetchJson(`${collectionName}/${encodeURIComponent(docId)}`, {
+                method: 'DELETE'
+            });
+        }
+
+        async function rtdbListCollection(collectionName) {
+            const data = await rtdbFetchJson(collectionName, { method: 'GET' });
+            if (!data || typeof data !== 'object') return [];
+            return Object.entries(data)
+                .filter(([, val]) => val && typeof val === 'object')
+                .map(([key, val]) => ({ id: String(val.id || key), data: { ...val, id: String(val.id || key) } }));
+        }
+
+        const AUTH_SESSION_KEY = 'vix_auth_session_v1';
+        const USERS_STORAGE_KEY = 'vix_users_v1_local';
+        const DEFAULT_USERS = [
+            { id: 'user_admin_default', username: 'admin', passwordHash: 'vix24h', role: 'ADMIN' }
+        ];
+
+        function simpleHash(str) {
+            let hash = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                hash ^= str.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            return (hash >>> 0).toString(16);
+        }
+
+        function matchesPassword(inputPassword, storedUser) {
+            if (!storedUser) return false;
+            if (storedUser.passwordHash && storedUser.passwordHash === simpleHash(inputPassword)) return true;
+            if (storedUser.passwordHash && storedUser.passwordHash === inputPassword) return true;
+            if (storedUser.password && storedUser.password === inputPassword) return true;
+            return false;
+        }
+
+        function readLocalUsers() {
+            try {
+                const raw = localStorage.getItem(USERS_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_USERS];
+            } catch (e) {
+                return [...DEFAULT_USERS];
+            }
+        }
+
+        function writeLocalUsers(list) {
+            try {
+                localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        let systemUsers = readLocalUsers();
+        let activeSession = null;
+
+        function readSession() {
+            try {
+                const raw = sessionStorage.getItem(AUTH_SESSION_KEY) || localStorage.getItem(AUTH_SESSION_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveSession(sessionObj) {
+            activeSession = sessionObj;
+            try {
+                localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionObj));
+            } catch (e) {}
+        }
+
+        function clearSession() {
+            activeSession = null;
+            try {
+                sessionStorage.removeItem(AUTH_SESSION_KEY);
+                localStorage.removeItem(AUTH_SESSION_KEY);
+            } catch (e) {}
+        }
+
+        function applyAuthUI() {
+            const screen = document.getElementById('auth-screen');
+            const btnManageUsers = document.getElementById('btn-manage-users');
+            const userLabel = document.getElementById('current-user-label');
+
+            if (!activeSession || !activeSession.username) {
+                if (screen) screen.classList.remove('hidden');
+                if (btnManageUsers) {
+                    btnManageUsers.classList.add('hidden');
+                    btnManageUsers.classList.remove('flex');
+                }
+                return;
+            }
+
+            if (screen) screen.classList.add('hidden');
+            if (userLabel) userLabel.textContent = `${activeSession.username} (${activeSession.role})`;
+
+            if (btnManageUsers) {
+                if (activeSession.role === 'ADMIN') {
+                    btnManageUsers.classList.remove('hidden');
+                    btnManageUsers.classList.add('flex');
+                } else {
+                    btnManageUsers.classList.add('hidden');
+                    btnManageUsers.classList.remove('flex');
+                }
+            }
+        }
+
+        window.handleLoginSubmit = async function(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('login-username').value.trim().toLowerCase();
+            const passwordInput = document.getElementById('login-password').value;
+            const errEl = document.getElementById('login-error-msg');
+            if (errEl) errEl.classList.add('hidden');
+
+            let found = systemUsers.find(u => (u.username || '').toLowerCase() === usernameInput);
+
+            if (!found) {
+                try {
+                    const restUsers = await rtdbListCollection('vix_users');
+                    if (restUsers.length) {
+                        const cloudUsers = restUsers.map(d => ({ ...d.data, id: d.id }));
+                        systemUsers = cloudUsers;
+                        writeLocalUsers(systemUsers);
+                        found = systemUsers.find(u => (u.username || '').toLowerCase() === usernameInput);
+                    }
+                } catch (err) {}
+            }
+
+            if (!found || !matchesPassword(passwordInput, found)) {
+                if (errEl) {
+                    errEl.textContent = 'Login ou senha inválidos. Verifique suas credenciais.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            saveSession({
+                id: found.id,
+                username: found.username,
+                role: found.role || 'OPERADOR',
+                loggedAt: new Date().toISOString()
+            });
+            document.getElementById('login-form').reset();
+            applyAuthUI();
+            renderApp();
+            showToast(`Bem-vindo, ${found.username}!`);
+        };
+
+        window.logoutUser = function() {
+            clearSession();
+            applyAuthUI();
+        };
+
+        function renderUsersList() {
+            const box = document.getElementById('users-list-container');
+            if (!box) return;
+            box.innerHTML = systemUsers.map(u => {
+                const isRootAdmin = (u.username || '').toLowerCase() === 'admin';
+                return `
+                    <div class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs">
+                        <div>
+                            <span class="font-bold text-slate-900">${u.username}</span>
+                            <span class="ml-2 px-2 py-0.5 rounded-md text-[10px] font-extrabold ${u.role === 'ADMIN' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">${u.role}</span>
+                        </div>
+                        ${isRootAdmin ? `<span class="text-[11px] text-slate-400">Admin principal</span>` : `
+                            <button type="button" onclick="deleteSystemUser('${u.id}')" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-1 rounded-lg hover:bg-rose-50 cursor-pointer">
+                                <i class="fa-solid fa-trash-can"></i> Remover
+                            </button>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.openUsersModal = function() {
+            if (!activeSession || activeSession.role !== 'ADMIN') {
+                showToast('Apenas administradores podem gerenciar acessos.', 'error');
+                return;
+            }
+            renderUsersList();
+            openModal('users-modal');
+        };
+
+        window.createSystemUser = async function(e) {
+            e.preventDefault();
+            if (!activeSession || activeSession.role !== 'ADMIN') return;
+
+            const username = document.getElementById('new-user-login').value.trim().toLowerCase();
+            const password = document.getElementById('new-user-password').value;
+            const role = document.getElementById('new-user-role').value;
+            if (!username || !password) return;
+
+            const existing = systemUsers.find(u => (u.username || '').toLowerCase() === username);
+            const userId = existing ? existing.id : `user_${username}_${Date.now()}`;
+            const userDoc = {
+                id: userId,
+                username,
+                passwordHash: simpleHash(password),
+                role: username === 'admin' ? 'ADMIN' : role,
+                updatedAt: new Date().toISOString()
+            };
+
+            const idx = systemUsers.findIndex(u => u.id === userId);
+            if (idx >= 0) systemUsers[idx] = userDoc;
+            else systemUsers.push(userDoc);
+            writeLocalUsers(systemUsers);
+            renderUsersList();
+            document.getElementById('create-user-form').reset();
+
+            try {
+                await rtdbUpsertDoc('vix_users', userId, userDoc);
+                showToast(`Acesso "${username}" salvo e sincronizado!`);
+            } catch (err) {
+                showToast(`Acesso "${username}" salvo localmente.`, 'info');
+            }
+        };
+
+        window.deleteSystemUser = async function(userId) {
+            if (!activeSession || activeSession.role !== 'ADMIN') return;
+            const target = systemUsers.find(u => u.id === userId);
+            if (!target || (target.username || '').toLowerCase() === 'admin') return;
+
+            systemUsers = systemUsers.filter(u => u.id !== userId);
+            writeLocalUsers(systemUsers);
+            renderUsersList();
+
+            rtdbDeleteDoc('vix_users', userId).catch(() => {});
+            showToast('Acesso removido.', 'info');
+        };
+
+        async function startUsersCloudSync() {
+            try {
+                const restUsers = await rtdbListCollection('vix_users');
+                if (restUsers.length) {
+                    systemUsers = restUsers.map(d => ({ ...d.data, id: d.id }));
+                    writeLocalUsers(systemUsers);
+                    renderUsersList();
+                } else {
+                    for (const defUser of DEFAULT_USERS) {
+                        await rtdbUpsertDoc('vix_users', defUser.id, defUser).catch(() => {});
+                    }
+                }
+            } catch (err) {}
+        }
+
+        // =========================================================================
+        // ESTADO GLOBAL, CLIENTES E ETAPAS DO PROCESSO
+        // =========================================================================
+        const LOCAL_STORAGE_KEY = 'vix_containers_24h_v2_local';
+        const DELETED_IDS_KEY = 'vix_containers_24h_deleted_ids';
+        const UNSYNCED_IDS_KEY = 'vix_containers_24h_unsynced_ids';
+        const CUSTOM_CLIENTS_KEY = 'vix_custom_clients_v1';
+
+        const BASE_CLIENT_COLORS = {
+            VIX: {
+                badge: 'bg-neutral-900 text-white',
+                tabActive: 'bg-neutral-900 text-white shadow-sm',
+                pillActive: 'bg-blue-600 text-white',
+                bar: 'bg-neutral-900'
+            },
+            HISENSE: {
+                badge: 'bg-rose-800 text-white',
+                tabActive: 'bg-rose-800 text-white shadow-sm',
+                pillActive: 'bg-white text-rose-900',
+                bar: 'bg-rose-800'
+            },
+            KOMECO: {
+                badge: 'bg-amber-500 text-slate-950',
+                tabActive: 'bg-amber-500 text-slate-950 shadow-sm',
+                pillActive: 'bg-slate-900 text-amber-300',
+                bar: 'bg-amber-500'
+            },
+            MULTILASER: {
+                badge: 'bg-violet-700 text-white',
+                tabActive: 'bg-violet-700 text-white shadow-sm',
+                pillActive: 'bg-white text-violet-900',
+                bar: 'bg-violet-700'
+            }
+        };
+
+        const EXTRA_COLOR_PALETTES = {
+            emerald: { badge: 'bg-emerald-700 text-white', tabActive: 'bg-emerald-700 text-white shadow-sm', pillActive: 'bg-white text-emerald-900', bar: 'bg-emerald-600' },
+            cyan: { badge: 'bg-cyan-700 text-white', tabActive: 'bg-cyan-700 text-white shadow-sm', pillActive: 'bg-white text-cyan-900', bar: 'bg-cyan-600' },
+            indigo: { badge: 'bg-indigo-700 text-white', tabActive: 'bg-indigo-700 text-white shadow-sm', pillActive: 'bg-white text-indigo-900', bar: 'bg-indigo-600' },
+            fuchsia: { badge: 'bg-fuchsia-700 text-white', tabActive: 'bg-fuchsia-700 text-white shadow-sm', pillActive: 'bg-white text-fuchsia-900', bar: 'bg-fuchsia-600' },
+            orange: { badge: 'bg-orange-600 text-white', tabActive: 'bg-orange-600 text-white shadow-sm', pillActive: 'bg-white text-orange-900', bar: 'bg-orange-500' },
+            teal: { badge: 'bg-teal-700 text-white', tabActive: 'bg-teal-700 text-white shadow-sm', pillActive: 'bg-white text-teal-900', bar: 'bg-teal-600' },
+            sky: { badge: 'bg-sky-700 text-white', tabActive: 'bg-sky-700 text-white shadow-sm', pillActive: 'bg-white text-sky-900', bar: 'bg-sky-600' },
+            rose: { badge: 'bg-rose-700 text-white', tabActive: 'bg-rose-700 text-white shadow-sm', pillActive: 'bg-white text-rose-900', bar: 'bg-rose-600' },
+            amber: { badge: 'bg-amber-600 text-white', tabActive: 'bg-amber-600 text-white shadow-sm', pillActive: 'bg-white text-amber-950', bar: 'bg-amber-500' },
+            violet: { badge: 'bg-purple-700 text-white', tabActive: 'bg-purple-700 text-white shadow-sm', pillActive: 'bg-white text-purple-900', bar: 'bg-purple-600' }
+        };
+
+        function readCustomClients() {
+            try {
+                const raw = localStorage.getItem(CUSTOM_CLIENTS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeCustomClients(list) {
+            try {
+                localStorage.setItem(CUSTOM_CLIENTS_KEY, JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        let customClients = readCustomClients();
+
+        function getAllClientNames() {
+            const base = ['VIX', 'HISENSE', 'KOMECO', 'MULTILASER'];
+            const extra = customClients.map(c => c.name).filter(n => n && !base.includes(n));
+            const fromData = containers.map(c => (c.client || '').toUpperCase()).filter(n => n && !base.includes(n) && !extra.includes(n));
+            return [...base, ...extra, ...fromData];
+        }
+
+        function getClientStyle(clientName) {
+            const key = (clientName || '').toUpperCase();
+            if (BASE_CLIENT_COLORS[key]) return BASE_CLIENT_COLORS[key];
+            const found = customClients.find(c => c.name === key);
+            if (found && EXTRA_COLOR_PALETTES[found.color]) {
+                return EXTRA_COLOR_PALETTES[found.color];
+            }
+            const keys = Object.keys(EXTRA_COLOR_PALETTES);
+            let sum = 0;
+            for (let i = 0; i < key.length; i++) sum += key.charCodeAt(i);
+            return EXTRA_COLOR_PALETTES[keys[sum % keys.length]];
+        }
+
+        function populateClientSelect(selectedValue = '') {
+            const sel = document.getElementById('form-client');
+            if (!sel) return;
+            const names = getAllClientNames();
+            sel.innerHTML = names.map(name => `<option value="${name}">${name}</option>`).join('');
+            if (selectedValue && names.includes(selectedValue)) {
+                sel.value = selectedValue;
+            }
+        }
+
+        window.openAddClientModal = function() {
+            document.getElementById('add-client-form').reset();
+            openModal('add-client-modal');
+        };
+
+        window.saveNewClient = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-client-name').value.trim().toUpperCase();
+            const color = document.getElementById('new-client-color').value;
+            if (!name) return;
+
+            const existingIdx = customClients.findIndex(c => c.name === name);
+            if (existingIdx >= 0) {
+                customClients[existingIdx].color = color;
+            } else if (!BASE_CLIENT_COLORS[name]) {
+                customClients.push({ name, color });
+            }
+            writeCustomClients(customClients);
+            populateClientSelect(name);
+            closeModal('add-client-modal');
+            renderApp();
+            showToast(`Cliente "${name}" adicionado!`);
+        };
+
+        const ARMADOR_BADGES = {
+            LOGIN: 'bg-sky-50 text-sky-700 border-sky-200',
+            MERCOSUL: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+            MSC: 'bg-amber-50 text-amber-800 border-amber-200',
+            MAERSK: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+            'CMA CGM': 'bg-blue-50 text-blue-700 border-blue-200',
+            'HAPAG-LLOYD': 'bg-orange-50 text-orange-700 border-orange-200',
+            OUTRO: 'bg-slate-50 text-slate-600 border-slate-200'
+        };
+
+        const STAGES = {
+            PROGRAMADO: {
+                order: 1,
+                label: 'Programado',
+                short: 'Programado',
+                badge: 'bg-slate-100 text-slate-700 border-slate-300',
+                dot: 'bg-slate-500',
+                next: 'VAZIO_PATIO',
+                nextLabel: 'Chegou Vazio',
+                nextBtn: 'bg-amber-600 hover:bg-amber-500'
+            },
+            VAZIO_PATIO: {
+                order: 2,
+                label: 'Vazio no Pátio',
+                short: 'Vazio Pátio',
+                badge: 'bg-amber-50 text-amber-800 border-amber-300',
+                dot: 'bg-amber-500',
+                next: 'CARREGANDO',
+                nextLabel: 'Iniciar Carga',
+                nextBtn: 'bg-blue-600 hover:bg-blue-500'
+            },
+            CARREGANDO: {
+                order: 3,
+                label: 'Em Carregamento',
+                short: 'Carregando',
+                badge: 'bg-blue-50 text-blue-800 border-blue-300',
+                dot: 'bg-blue-600',
+                next: 'CARREGADO_NF',
+                nextLabel: 'Fim Carga / Lacre',
+                nextBtn: 'bg-purple-600 hover:bg-purple-500'
+            },
+            CARREGADO_NF: {
+                order: 4,
+                label: 'Aguardando NF',
+                short: 'Aguard. NF',
+                badge: 'bg-purple-50 text-purple-800 border-purple-300',
+                dot: 'bg-purple-600',
+                next: 'PARA_RETIRAR',
+                nextLabel: 'Lançar NF / Liberar',
+                nextBtn: 'bg-emerald-600 hover:bg-emerald-500'
+            },
+            PARA_RETIRAR: {
+                order: 5,
+                label: 'Para Retirar',
+                short: 'Para Retirar',
+                badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+                dot: 'bg-emerald-500',
+                next: 'RETIRADO',
+                nextLabel: 'Confirmar Retirada',
+                nextBtn: 'bg-teal-700 hover:bg-teal-600'
+            },
+            RETIRADO: {
+                order: 6,
+                label: 'Retirado',
+                short: 'Retirado',
+                badge: 'bg-teal-50 text-teal-800 border-teal-300',
+                dot: 'bg-teal-600',
+                next: null,
+                nextLabel: 'Concluído',
+                nextBtn: ''
+            }
+        };
+
+        function readLocalContainers() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeLocalContainers(list) {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        function readDeletedIds() {
+            try {
+                const raw = localStorage.getItem(DELETED_IDS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed.map(String) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeDeletedIds(ids) {
+            try {
+                localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(ids));
+            } catch (e) {}
+        }
+
+        function markIdAsDeleted(id) {
+            const set = new Set(readDeletedIds());
+            set.add(String(id));
+            writeDeletedIds(Array.from(set));
+        }
+
+        function unmarkIdAsDeleted(id) {
+            const set = new Set(readDeletedIds());
+            if (set.delete(String(id))) {
+                writeDeletedIds(Array.from(set));
+            }
+        }
+
+        function readUnsyncedIds() {
+            try {
+                const raw = localStorage.getItem(UNSYNCED_IDS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed.map(String) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeUnsyncedIds(ids) {
+            try {
+                localStorage.setItem(UNSYNCED_IDS_KEY, JSON.stringify(ids));
+            } catch (e) {}
+        }
+
+        function markIdAsUnsynced(id) {
+            const set = new Set(readUnsyncedIds());
+            set.add(String(id));
+            writeUnsyncedIds(Array.from(set));
+        }
+
+        function unmarkIdAsUnsynced(id) {
+            const set = new Set(readUnsyncedIds());
+            if (set.delete(String(id))) {
+                writeUnsyncedIds(Array.from(set));
+            }
+        }
+
+        let containers = readLocalContainers();
+        let currentClientFilter = 'TODOS';
+        let currentStatusFilter = 'ALL';
+        let currentArmadorFilter = 'TODOS';
+        let currentViewMode = 'TABLE';
+        let cloudConnected = false;
+        let cloudErrorCode = null;
+        const inFlightWrites = new Set();
+
+        function updateLiveClock() {
+            const now = new Date();
+            const clockEl = document.getElementById('live-clock');
+            const dateEl = document.getElementById('live-date');
+            if (clockEl) clockEl.textContent = now.toLocaleTimeString('pt-BR');
+            if (dateEl) dateEl.textContent = now.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        function getCurrentLocalDateTimeInput() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        }
+
+        function formatDateTimeShort(isoStr) {
+            if (!isoStr) return '-';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return isoStr;
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function getDeadlineCountdown(deadlineIso, status) {
+            if (!deadlineIso) return null;
+            const target = new Date(deadlineIso).getTime();
+            if (isNaN(target)) return null;
+
+            const diffMs = target - Date.now();
+            const absMins = Math.floor(Math.abs(diffMs) / 60000);
+            const days = Math.floor(absMins / 1440);
+            const hours = Math.floor((absMins % 1440) / 60);
+            const mins = absMins % 60;
+
+            const parts = [];
+            if (days > 0) parts.push(`${days}d`);
+            if (hours > 0 || days > 0) parts.push(`${hours}h`);
+            parts.push(`${mins}m`);
+            const formatted = parts.join(' ');
+
+            if (status === 'RETIRADO') {
+                return {
+                    text: `Navio ${formatDateTimeShort(deadlineIso)}`,
+                    badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+                    icon: 'fa-solid fa-ship'
+                };
+            }
+
+            if (diffMs < 0) {
+                return {
+                    text: `Deadline estourado há ${formatted}`,
+                    badgeClass: 'bg-rose-100 text-rose-800 border-rose-300 font-extrabold',
+                    icon: 'fa-solid fa-triangle-exclamation'
+                };
+            }
+
+            if (diffMs <= 12 * 3600000) {
+                return {
+                    text: `Restam ${formatted}`,
+                    badgeClass: 'bg-amber-100 text-amber-800 border-amber-300 font-bold',
+                    icon: 'fa-solid fa-ship'
+                };
+            }
+
+            return {
+                text: `Restam ${formatted}`,
+                badgeClass: 'bg-sky-50 text-sky-800 border-sky-200 font-semibold',
+                icon: 'fa-solid fa-ship'
+            };
+        }
+
+        function getStageTimerInfo(item) {
+            if (!item || item.status === 'RETIRADO') return null;
+            const refIso = item.stageUpdatedAt || item.schedTime || item.createdAt;
+            if (!refIso) return null;
+            const startMs = new Date(refIso).getTime();
+            if (isNaN(startMs)) return null;
+
+            const diffMins = Math.max(0, Math.floor((Date.now() - startMs) / 60000));
+            const h = Math.floor(diffMins / 60);
+            const m = diffMins % 60;
+            const txt = h > 0 ? `${h}h ${m}m na etapa` : `${m}m na etapa`;
+
+            const isWarn = diffMins >= 180;
+            return {
+                label: txt,
+                cls: isWarn
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : 'bg-slate-50 text-slate-500 border-slate-200'
+            };
+        }
+
+        function updateCloudStatusUI() {
+            const badge = document.getElementById('cloud-status-badge');
+            const banner = document.getElementById('firebase-help-banner');
+            const errLabel = document.getElementById('firebase-err-label');
+            const footerInfo = document.getElementById('footer-sync-info');
+
+            if (cloudErrorCode === 'permission-denied' || cloudErrorCode === 'rtdb-not-created') {
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 cursor-pointer';
+                    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> ATIVAR REALTIME DB (${containers.length})`;
+                }
+                if (errLabel) errLabel.textContent = cloudErrorCode;
+                if (banner) banner.classList.remove('hidden');
+                if (footerInfo) {
+                    footerInfo.className = 'text-rose-600 font-semibold';
+                    footerInfo.textContent = 'Modo Local (Ative o Realtime Database no Firebase para compartilhar)';
+                }
+                return;
+            }
+
+            if (banner) banner.classList.add('hidden');
+
+            if (cloudErrorCode) {
+                const shortErrLabel = `OFFLINE / REDE • SALVO LOCAL (${containers.length})`;
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 cursor-pointer';
+                    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> ${shortErrLabel}`;
+                }
+                if (footerInfo) {
+                    footerInfo.className = 'text-amber-600 font-semibold';
+                    footerInfo.textContent = `Salvo localmente neste PC (${containers.length} registros) • Clique no topo para tentar nuvem`;
+                }
+                return;
+            }
+
+            if (cloudConnected) {
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 cursor-pointer';
+                    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> NUVEM ATIVA (${containers.length})`;
+                }
+                if (footerInfo) {
+                    footerInfo.className = 'text-emerald-600 font-semibold';
+                    footerInfo.textContent = 'Sincronizado (Realtime Database + Cache Local)';
+                }
+            }
+        }
+
+        function sanitizeForCloud(obj) {
+            return {
+                id: String(obj.id || ''),
+                client: String(obj.client || 'VIX'),
+                armador: String(obj.armador || 'MERCOSUL'),
+                status: String(obj.status || 'PROGRAMADO'),
+                cntr: String(obj.cntr || ''),
+                booking: String(obj.booking || ''),
+                destination: String(obj.destination || ''),
+                dock: String(obj.dock || ''),
+                schedTime: String(obj.schedTime || ''),
+                deadlineTime: String(obj.deadlineTime || ''),
+                arrivalTime: String(obj.arrivalTime || ''),
+                loadStart: String(obj.loadStart || ''),
+                loadEnd: String(obj.loadEnd || ''),
+                seal: String(obj.seal || ''),
+                nf: String(obj.nf || ''),
+                nfTime: String(obj.nfTime || ''),
+                pickupTime: String(obj.pickupTime || ''),
+                obs: String(obj.obs || ''),
+                stageUpdatedAt: String(obj.stageUpdatedAt || new Date().toISOString()),
+                createdAt: String(obj.createdAt || new Date().toISOString())
+            };
+        }
+
+        async function persistContainer(item) {
+            const clean = sanitizeForCloud(item);
+            unmarkIdAsDeleted(clean.id);
+            markIdAsUnsynced(clean.id);
+            inFlightWrites.add(clean.id);
+
+            const idx = containers.findIndex(c => c.id === clean.id);
+            if (idx >= 0) containers[idx] = clean;
+            else containers.push(clean);
+            writeLocalContainers(containers);
+            renderApp();
+
+            try {
+                await rtdbUpsertDoc('vix_containers', clean.id, clean);
+                rtdbDeleteDoc('vix_deleted_containers', clean.id).catch(() => {});
+                unmarkIdAsUnsynced(clean.id);
+                cloudErrorCode = null;
+                cloudConnected = true;
+            } catch (err) {
+                console.error('Erro ao gravar no Realtime Database:', err);
+                cloudErrorCode = err?.message || 'erro-escrita';
+            } finally {
+                setTimeout(() => inFlightWrites.delete(clean.id), 1500);
+            }
+            updateCloudStatusUI();
+        }
+
+        async function removeContainerFromCloud(id) {
+            const targetId = String(id || '');
+            if (!targetId) return;
+
+            markIdAsDeleted(targetId);
+            unmarkIdAsUnsynced(targetId);
+            inFlightWrites.add(targetId);
+            containers = containers.filter(c => String(c.id) !== targetId);
+            writeLocalContainers(containers);
+            renderApp();
+
+            const delPayload = {
+                id: targetId,
+                deletedAt: new Date().toISOString(),
+                deletedBy: activeSession?.username || 'admin'
+            };
+
+            try {
+                await Promise.all([
+                    rtdbUpsertDoc('vix_deleted_containers', targetId, delPayload),
+                    rtdbDeleteDoc('vix_containers', targetId)
+                ]);
+                cloudErrorCode = null;
+                cloudConnected = true;
+            } catch (err) {
+                console.error('Erro ao excluir no Realtime Database:', err);
+                cloudErrorCode = err?.message || 'erro-exclusao';
+            } finally {
+                setTimeout(() => inFlightWrites.delete(targetId), 1500);
+            }
+            updateCloudStatusUI();
+        }
+
+        let latestCloudDocs = new Map();
+        let latestCloudDeletedIds = new Set();
+        let hasInitialCloudSnapshot = false;
+        let hasInitialDeletedSnapshot = false;
+        let isSyncingNow = false;
+        const deleteCleanupCooldown = new Map();
+
+        function reconcileCloudState() {
+            if (!hasInitialCloudSnapshot || !hasInitialDeletedSnapshot) {
+                updateCloudStatusUI();
+                return;
+            }
+
+            const deletedSet = new Set([...readDeletedIds(), ...latestCloudDeletedIds]);
+            const unsyncedSet = new Set(readUnsyncedIds());
+            const nextMap = new Map();
+
+            latestCloudDocs.forEach((data, itemId) => {
+                if (deletedSet.has(itemId)) {
+                    const lastTry = deleteCleanupCooldown.get(itemId) || 0;
+                    if (Date.now() - lastTry > 15000) {
+                        deleteCleanupCooldown.set(itemId, Date.now());
+                        rtdbDeleteDoc('vix_containers', itemId).catch(() => {});
+                    }
+                    return;
+                }
+                nextMap.set(itemId, data);
+                if (unsyncedSet.has(itemId)) {
+                    unmarkIdAsUnsynced(itemId);
+                }
+            });
+
+            containers.forEach(localItem => {
+                if (!localItem || !localItem.id) return;
+                const itemId = String(localItem.id);
+                if (deletedSet.has(itemId)) return;
+                if (inFlightWrites.has(itemId) || unsyncedSet.has(itemId)) {
+                    nextMap.set(itemId, localItem);
+                }
+            });
+
+            const nextList = Array.from(nextMap.values());
+            const buildSig = (arr) => arr
+                .map(c => `${c.id}:${c.status}:${c.stageUpdatedAt}:${c.cntr}:${c.nf}:${c.seal}:${c.dock}:${c.obs}`)
+                .sort()
+                .join('|');
+
+            if (buildSig(containers) !== buildSig(nextList)) {
+                containers = nextList;
+                writeLocalContainers(containers);
+                scheduleRenderApp();
+            }
+            updateCloudStatusUI();
+        }
+
+        async function fetchCloudSnapshotClean(showFeedback = false) {
+            if (isSyncingNow || inFlightWrites.size > 0) return;
+            isSyncingNow = true;
+            try {
+                const [deletedDocsList, activeDocsList] = await Promise.all([
+                    rtdbListCollection('vix_deleted_containers'),
+                    rtdbListCollection('vix_containers')
+                ]);
+
+                const deletedSet = new Set(readDeletedIds());
+                const nextDeletedIds = new Set();
+
+                deletedDocsList.forEach(d => {
+                    const delId = String(d.data?.id || d.id || '');
+                    if (delId) {
+                        deletedSet.add(delId);
+                        nextDeletedIds.add(delId);
+                    }
+                });
+
+                writeDeletedIds(Array.from(deletedSet));
+                latestCloudDeletedIds = nextDeletedIds;
+                hasInitialDeletedSnapshot = true;
+
+                const unsyncedSet = new Set(readUnsyncedIds());
+                const pendingItems = containers.filter(item => {
+                    const itemId = String(item.id);
+                    return !deletedSet.has(itemId) && (unsyncedSet.has(itemId) || activeDocsList.length === 0);
+                });
+
+                let uploaded = 0;
+                if (pendingItems.length > 0) {
+                    await Promise.all(pendingItems.map(async (item) => {
+                        const clean = sanitizeForCloud(item);
+                        await rtdbUpsertDoc('vix_containers', clean.id, clean);
+                        unmarkIdAsUnsynced(clean.id);
+                        uploaded++;
+                    }));
+                }
+
+                const nextCloudDocs = new Map();
+                activeDocsList.forEach(d => {
+                    const data = d.data;
+                    const itemId = String(data?.id || d.id || '');
+                    if (data && itemId && !deletedSet.has(itemId)) {
+                        nextCloudDocs.set(itemId, { ...data, id: itemId });
+                    } else if (itemId && deletedSet.has(itemId)) {
+                        const lastTry = deleteCleanupCooldown.get(itemId) || 0;
+                        if (Date.now() - lastTry > 15000) {
+                            deleteCleanupCooldown.set(itemId, Date.now());
+                            rtdbDeleteDoc('vix_containers', itemId).catch(() => {});
+                        }
+                    }
+                });
+
+                pendingItems.forEach(item => {
+                    const clean = sanitizeForCloud(item);
+                    if (!deletedSet.has(clean.id)) nextCloudDocs.set(clean.id, clean);
+                });
+
+                latestCloudDocs = nextCloudDocs;
+                cloudErrorCode = null;
+                cloudConnected = true;
+                hasInitialCloudSnapshot = true;
+                reconcileCloudState();
+
+                if (showFeedback) {
+                    showToast(`Nuvem sincronizada! ${uploaded} registro(s) enviado(s).`);
+                }
+            } catch (err) {
+                console.warn('Erro ao sincronizar Realtime Database:', err);
+                cloudErrorCode = err?.message || 'timeout-rede';
+                updateCloudStatusUI();
+                if (showFeedback) {
+                    showToast(`Nuvem pendente (${cloudErrorCode}). Dados salvos localmente neste PC.`, 'error');
+                }
+            } finally {
+                isSyncingNow = false;
+            }
+        }
+
+        window.forceCloudSyncNow = async function() {
+            showToast('Sincronizando dados com a nuvem...', 'info');
+            await fetchCloudSnapshotClean(true);
+        };
+
+        let cloudPollingInterval = null;
+
+        async function startCloudSync() {
+            await fetchCloudSnapshotClean(false);
+            if (cloudPollingInterval) clearInterval(cloudPollingInterval);
+            cloudPollingInterval = setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    fetchCloudSnapshotClean(false);
+                }
+            }, 15000);
+        }
+
+        // =========================================================================
+        // FILTROS E RENDERIZAÇÃO DA INTERFACE
+        // =========================================================================
+        function isUserInteractingWithFormOrModal() {
+            const modalIds = ['container-modal', 'delete-confirm-modal', 'step-modal', 'users-modal', 'add-client-modal'];
+            const hasOpenModal = modalIds.some(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+            });
+            if (hasOpenModal) return true;
+
+            const activeEl = document.activeElement;
+            if (!activeEl) return false;
+            const tag = (activeEl.tagName || '').toUpperCase();
+            return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+        }
+
+        let renderDebounceTimer = null;
+        let pendingRenderAfterInteraction = false;
+
+        function scheduleRenderApp(immediate = false) {
+            if (immediate) {
+                clearTimeout(renderDebounceTimer);
+                pendingRenderAfterInteraction = false;
+                window.renderApp();
+                return;
+            }
+            if (isUserInteractingWithFormOrModal()) {
+                pendingRenderAfterInteraction = true;
+                return;
+            }
+            clearTimeout(renderDebounceTimer);
+            renderDebounceTimer = setTimeout(() => {
+                if (isUserInteractingWithFormOrModal()) {
+                    pendingRenderAfterInteraction = true;
+                    return;
+                }
+                pendingRenderAfterInteraction = false;
+                window.renderApp();
+            }, 120);
+        }
+
+        document.addEventListener('focusout', () => {
+            if (pendingRenderAfterInteraction) {
+                setTimeout(() => {
+                    if (!isUserInteractingWithFormOrModal() && pendingRenderAfterInteraction) {
+                        pendingRenderAfterInteraction = false;
+                        window.renderApp();
+                    }
+                }, 80);
+            }
+        });
+
+        function getFilteredContainers(ignoreStatus = false) {
+            const search = (document.getElementById('search-input')?.value || '').trim().toUpperCase();
+
+            return containers
+                .filter(c => {
+                    if (currentClientFilter !== 'TODOS' && c.client !== currentClientFilter) return false;
+                    if (currentArmadorFilter !== 'TODOS' && c.armador !== currentArmadorFilter) return false;
+                    if (!ignoreStatus && currentStatusFilter !== 'ALL' && c.status !== currentStatusFilter) return false;
+
+                    if (search) {
+                        const hay = [
+                            c.cntr, c.booking, c.client, c.armador, c.destination, c.dock, c.seal, c.nf, c.obs
+                        ].join(' ').toUpperCase();
+                        if (!hay.includes(search)) return false;
+                    }
+                    return true;
+                })
+                .sort((a, b) => {
+                    const orderA = STAGES[a.status]?.order || 99;
+                    const orderB = STAGES[b.status]?.order || 99;
+                    if (orderA !== orderB) return orderA - orderB;
+                    if (a.arrivalTime && b.arrivalTime && a.arrivalTime !== b.arrivalTime) {
+                        return a.arrivalTime.localeCompare(b.arrivalTime);
+                    }
+                    if (a.arrivalTime && !b.arrivalTime) return -1;
+                    if (!a.arrivalTime && b.arrivalTime) return 1;
+                    return (a.schedTime || '').localeCompare(b.schedTime || '');
+                });
+        }
+
+        function buildArrivalOrderMap() {
+            const arrived = containers
+                .filter(c => c && c.id && c.arrivalTime)
+                .slice()
+                .sort((a, b) => {
+                    const cmp = (a.arrivalTime || '').localeCompare(b.arrivalTime || '');
+                    if (cmp !== 0) return cmp;
+                    return (a.createdAt || '').localeCompare(b.createdAt || '');
+                });
+            const map = new Map();
+            arrived.forEach((item, idx) => {
+                map.set(String(item.id), idx + 1);
+            });
+            return map;
+        }
+
+        function updateKPIsAndTabs() {
+            const baseList = getFilteredContainers(true);
+
+            const counts = { ALL: baseList.length, PROGRAMADO: 0, VAZIO_PATIO: 0, CARREGANDO: 0, CARREGADO_NF: 0, PARA_RETIRAR: 0, RETIRADO: 0 };
+            baseList.forEach(c => {
+                if (counts[c.status] !== undefined) counts[c.status]++;
+            });
+
+            Object.keys(counts).forEach(key => {
+                const el = document.getElementById(`count-${key}`);
+                if (el) el.textContent = counts[key];
+                const card = document.getElementById(`kpi-${key}`);
+                if (card) {
+                    if (currentStatusFilter === key) {
+                        card.classList.add('border-2', 'border-blue-600');
+                        card.classList.remove('border', 'border-slate-200');
+                    } else {
+                        card.classList.remove('border-2', 'border-blue-600');
+                        card.classList.add('border', 'border-slate-200');
+                    }
+                }
+            });
+
+            const tabsEl = document.getElementById('client-tabs');
+            if (tabsEl) {
+                const tabClients = ['TODOS', ...getAllClientNames()];
+                tabsEl.innerHTML = tabClients.map(client => {
+                    const count = client === 'TODOS'
+                        ? containers.length
+                        : containers.filter(c => c.client === client).length;
+                    const active = currentClientFilter === client;
+                    const st = client === 'TODOS' ? null : getClientStyle(client);
+                    const activeClass = st ? st.tabActive : 'bg-neutral-900 text-white shadow-sm';
+                    const pillClass = st ? st.pillActive : 'bg-blue-600 text-white';
+                    return `
+                        <button onclick="setClientFilter('${client}')"
+                            class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 cursor-pointer ${
+                                active
+                                    ? activeClass
+                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }">
+                            <span>${client === 'TODOS' ? 'Todas Operações' : client}</span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] ${
+                                active ? pillClass : 'bg-white text-slate-700'
+                            }">${count}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderTableView(list) {
+            if (list.length === 0) {
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                            <i class="fa-solid fa-box-open"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-700">Nenhum container encontrado</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Altere os filtros acima ou clique em "Programar CNTR" para adicionar um novo registro.</p>
+                        <button onclick="openNewModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow cursor-pointer">
+                            <i class="fa-solid fa-plus mr-1"></i> Programar CNTR
+                        </button>
+                    </div>
+                `;
+            }
+
+            const arrivalOrderMap = buildArrivalOrderMap();
+
+            return `
+                <div class="space-y-2.5">
+                    ${list.map(item => {
+                        const stage = STAGES[item.status] || STAGES.PROGRAMADO;
+                        const clientBadge = getClientStyle(item.client).badge;
+                        const armadorBadge = ARMADOR_BADGES[item.armador] || ARMADOR_BADGES.OUTRO;
+                        const deadlineInfo = getDeadlineCountdown(item.deadlineTime, item.status);
+                        const timerInfo = getStageTimerInfo(item);
+                        const hasCntr = item.cntr && item.cntr.trim().length > 0;
+                        const arrivalPos = arrivalOrderMap.get(String(item.id));
+
+                        return `
+                            <div class="bg-white rounded-2xl border border-slate-200 hover:border-blue-300 shadow-xs hover:shadow-md transition p-4">
+                                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start lg:items-center">
+                                    
+                                    <!-- Coluna 1: Cliente, Armador, Destino -->
+                                    <div class="lg:col-span-2 min-w-0 space-y-1.5">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            ${arrivalPos ? `
+                                                <span title="Ordem de chegada no pátio" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-extrabold bg-slate-900 text-amber-300 border border-slate-700">
+                                                    #${arrivalPos}º
+                                                </span>
+                                            ` : ''}
+                                            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold tracking-wide ${clientBadge}">${item.client}</span>
+                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${armadorBadge}">${item.armador || '-'}</span>
+                                        </div>
+                                        ${item.destination ? `
+                                            <div class="text-xs font-semibold text-blue-700 flex items-start gap-1 break-words">
+                                                <i class="fa-solid fa-location-dot text-[11px] mt-0.5 shrink-0"></i>
+                                                <span>${item.destination}</span>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+
+                                    <!-- Coluna 2: Nº Container e Booking -->
+                                    <div class="lg:col-span-2 min-w-0">
+                                        <div class="font-mono text-sm sm:text-base font-extrabold break-all ${hasCntr ? 'text-slate-900' : 'text-slate-400 italic'}">
+                                            ${hasCntr ? item.cntr : 'A DEFINIR'}
+                                        </div>
+                                        <div class="text-xs font-mono text-slate-600 mt-0.5 break-all">
+                                            <span class="font-bold text-slate-400">BKG:</span> ${item.booking || '-'}
+                                        </div>
+                                    </div>
+
+                                    <!-- Coluna 3: Status, Timer na Etapa e Deadline Navio -->
+                                    <div class="lg:col-span-2 min-w-0 flex flex-col items-start gap-1.5">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${stage.badge}">
+                                            <span class="w-2 h-2 rounded-full ${stage.dot}"></span>
+                                            ${stage.short}
+                                        </span>
+                                        ${deadlineInfo ? `
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] border ${deadlineInfo.badgeClass}">
+                                                <i class="${deadlineInfo.icon} text-[10px]"></i>
+                                                ${deadlineInfo.text}
+                                            </span>
+                                        ` : ''}
+                                        ${timerInfo ? `
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium border ${timerInfo.cls}">
+                                                <i class="fa-regular fa-hourglass-half"></i>
+                                                ${timerInfo.label}
+                                            </span>
+                                        ` : ''}
+                                    </div>
+
+                                    <!-- Coluna 4: Datas Operacionais -->
+                                    <div class="lg:col-span-3 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-[11px] border-t lg:border-t-0 lg:border-l border-slate-100 pt-2.5 lg:pt-0 lg:pl-3">
+                                        <div class="space-y-0.5 whitespace-nowrap">
+                                            <div><span class="text-slate-400">Prog:</span> <strong class="text-slate-700">${formatDateTimeShort(item.schedTime)}</strong></div>
+                                            <div><span class="text-slate-400">Chegada:</span> <strong class="text-slate-700">${formatDateTimeShort(item.arrivalTime)}</strong></div>
+                                            <div><span class="text-rose-600 font-semibold">Deadline:</span> <strong class="text-rose-700">${formatDateTimeShort(item.deadlineTime)}</strong></div>
+                                        </div>
+                                        <div class="space-y-0.5 whitespace-nowrap">
+                                            <div><span class="text-slate-400">Início Carga:</span> <strong class="text-slate-700">${formatDateTimeShort(item.loadStart)}</strong></div>
+                                            <div><span class="text-slate-400">Fim Carga:</span> <strong class="text-slate-700">${formatDateTimeShort(item.loadEnd)}</strong></div>
+                                            <div><span class="text-slate-400">Faturado:</span> <strong class="text-slate-700">${formatDateTimeShort(item.nfTime)}</strong></div>
+                                            <div><span class="text-slate-400">Saída:</span> <strong class="text-slate-700">${formatDateTimeShort(item.pickupTime)}</strong></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Coluna 5: Doca, Lacre, NF + Botões de Ação -->
+                                    <div class="lg:col-span-3 min-w-0 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center justify-between gap-3 border-t lg:border-t-0 lg:border-l border-slate-100 pt-2.5 lg:pt-0 lg:pl-3">
+                                        <div class="text-[11px] text-slate-600 space-y-0.5 min-w-0 shrink-0">
+                                            <div class="whitespace-nowrap"><span class="text-slate-400">Doca:</span> <strong>${item.dock || '-'}</strong></div>
+                                            <div class="whitespace-nowrap"><span class="text-slate-400">Lacre:</span> <strong class="font-mono text-slate-800">${item.seal || '-'}</strong></div>
+                                            <div class="whitespace-nowrap"><span class="text-slate-400">NF:</span> <strong class="font-mono text-slate-800">${item.nf || '-'}</strong></div>
+                                        </div>
+
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            ${stage.next ? `
+                                                <button type="button" data-action="step" data-id="${item.id}" onclick="openStepModal('${item.id}')" class="${stage.nextBtn} text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                                                    <i class="fa-solid fa-forward-step"></i>
+                                                    <span>${stage.nextLabel}</span>
+                                                </button>
+                                            ` : `
+                                                <span class="px-2.5 py-1.5 rounded-xl bg-teal-50 text-teal-700 text-xs font-bold border border-teal-200 whitespace-nowrap">
+                                                    <i class="fa-solid fa-check-double mr-1"></i>Concluído
+                                                </span>
+                                            `}
+
+                                            <button type="button" data-action="duplicate" data-id="${item.id}" onclick="duplicateContainer('${item.id}')" class="p-3 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg cursor-pointer" title="Duplicar programação no mesmo dia">
+                                                <i class="fa-regular fa-copy"></i>
+                                            </button>
+
+                                            <button type="button" data-action="edit" data-id="${item.id}" onclick="openEditModal('${item.id}')" class="p-3 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg cursor-pointer" title="Editar registro">
+                                                <i class="fa-solid fa-pen"></i>
+                                            </button>
+
+                                            ${activeSession?.role === 'ADMIN' ? `
+                                                <button type="button" data-action="delete" data-id="${item.id}" onclick="deleteContainer('${item.id}')" class="p-3 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer" title="Excluir registro">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                ${item.obs ? `
+                                    <div class="mt-2.5 pt-2 border-t border-slate-100 text-xs text-amber-800 bg-amber-50/70 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                                        <i class="fa-solid fa-circle-info text-amber-600"></i>
+                                        <span><strong>Obs:</strong> ${item.obs}</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function renderKanbanView(list) {
+            const stageKeys = Object.keys(STAGES);
+            const arrivalOrderMap = buildArrivalOrderMap();
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+                    ${stageKeys.map(key => {
+                        const st = STAGES[key];
+                        const items = list.filter(i => i.status === key);
+                        return `
+                            <div class="bg-slate-200/70 rounded-2xl p-3 border border-slate-200 flex flex-col max-h-[75vh]">
+                                <div class="flex items-center justify-between mb-3 px-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full ${st.dot}"></span>
+                                        <h3 class="text-xs font-extrabold uppercase text-slate-700">${st.short}</h3>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-white text-slate-700 shadow-2xs">${items.length}</span>
+                                </div>
+
+                                <div class="space-y-2.5 overflow-y-auto flex-1 pr-0.5">
+                                    ${items.length === 0 ? `
+                                        <div class="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl">
+                                            Vazio
+                                        </div>
+                                    ` : items.map(item => {
+                                        const arrivalPos = arrivalOrderMap.get(String(item.id));
+                                        return `
+                                        <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs space-y-2">
+                                            <div class="flex items-center justify-between gap-1">
+                                                <div class="flex items-center gap-1">
+                                                    ${arrivalPos ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-extrabold bg-slate-900 text-amber-300">#${arrivalPos}º</span>` : ''}
+                                                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-neutral-900 text-white">${item.client}</span>
+                                                </div>
+                                                <span class="text-[10px] font-bold text-slate-500">${item.armador || ''}</span>
+                                            </div>
+                                            <div>
+                                                <div class="font-mono text-sm font-extrabold text-slate-800">${item.cntr || 'A DEFINIR'}</div>
+                                                <div class="text-[11px] font-mono text-slate-500">BKG: ${item.booking || '-'}</div>
+                                                ${item.destination ? `<div class="text-[11px] text-blue-700 font-semibold mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i>${item.destination}</div>` : ''}
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 space-y-0.5 border-t border-slate-100 pt-1.5">
+                                                <div>Prog: <strong>${formatDateTimeShort(item.schedTime)}</strong></div>
+                                                ${item.deadlineTime ? `<div class="text-rose-700">Deadline: <strong>${formatDateTimeShort(item.deadlineTime)}</strong></div>` : ''}
+                                                ${item.dock ? `<div>Doca: <strong>${item.dock}</strong></div>` : ''}
+                                                ${item.seal ? `<div>Lacre: <strong class="font-mono text-slate-700">${item.seal}</strong></div>` : ''}
+                                            </div>
+                                            <div class="flex items-center justify-between gap-1 pt-1">
+                                                ${st.next ? `
+                                                    <button onclick="openStepModal('${item.id}')" class="flex-1 ${st.nextBtn} text-white text-[11px] font-bold py-1.5 px-2 rounded-lg cursor-pointer">
+                                                        ${st.nextLabel}
+                                                    </button>
+                                                ` : `<span class="text-[11px] font-bold text-teal-700">Concluído</span>`}
+                                                <button onclick="openEditModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fa-solid fa-pen text-xs"></i></button>
+                                            </div>
+                                        </div>
+                                    `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function renderDashboardView() {
+            const baseList = getFilteredContainers(true);
+            const total = baseList.length;
+
+            function calcDiffMinutes(startIso, endIso) {
+                if (!startIso || !endIso) return null;
+                const s = new Date(startIso).getTime();
+                const e = new Date(endIso).getTime();
+                if (isNaN(s) || isNaN(e) || e < s) return null;
+                return Math.round((e - s) / 60000);
+            }
+
+            function formatDurationMins(mins) {
+                if (mins === null || mins === undefined || isNaN(mins)) return '-';
+                const h = Math.floor(mins / 60);
+                const m = mins % 60;
+                if (h === 0) return `${m}m`;
+                return `${h}h ${String(m).padStart(2, '0')}m`;
+            }
+
+            function computeSlaMetric(title, subtitle, targetMins, extractorFn) {
+                const durations = baseList
+                    .map(item => extractorFn(item))
+                    .filter(v => typeof v === 'number' && !isNaN(v) && v >= 0);
+
+                if (durations.length === 0) {
+                    return {
+                        title,
+                        subtitle,
+                        avgFormatted: '-',
+                        samples: 0,
+                        targetFormatted: formatDurationMins(targetMins),
+                        compliancePct: null,
+                        statusBadge: 'Sem dados',
+                        badgeClass: 'bg-slate-100 text-slate-500 border-slate-200',
+                        barClass: 'bg-slate-300'
+                    };
+                }
+
+                const avg = Math.round(durations.reduce((acc, v) => acc + v, 0) / durations.length);
+                const withinTarget = durations.filter(v => v <= targetMins).length;
+                const compliancePct = Math.round((withinTarget / durations.length) * 100);
+                const isOk = avg <= targetMins;
+
+                return {
+                    title,
+                    subtitle,
+                    avgFormatted: formatDurationMins(avg),
+                    samples: durations.length,
+                    targetFormatted: formatDurationMins(targetMins),
+                    compliancePct,
+                    statusBadge: isOk ? 'Dentro da meta' : 'Acima da meta',
+                    badgeClass: isOk
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-rose-50 text-rose-700 border-rose-200',
+                    barClass: isOk ? 'bg-emerald-500' : 'bg-rose-500'
+                };
+            }
+
+            const slaCards = [
+                computeSlaMetric(
+                    'Tempo p/ Carregamento',
+                    'Chegada Vazio → Início Carga',
+                    120,
+                    item => calcDiffMinutes(item.arrivalTime, item.loadStart)
+                ),
+                computeSlaMetric(
+                    'Duração Carregamento',
+                    'Início Carga → Fim Carga',
+                    180,
+                    item => calcDiffMinutes(item.loadStart, item.loadEnd)
+                ),
+                computeSlaMetric(
+                    'Tempo p/ Faturamento',
+                    'Fim Carga → Emissão NF',
+                    90,
+                    item => calcDiffMinutes(item.loadEnd, item.nfTime)
+                ),
+                computeSlaMetric(
+                    'Tempo p/ Retirada',
+                    'Emissão NF → Saída / Retirada',
+                    120,
+                    item => calcDiffMinutes(item.nfTime, item.pickupTime)
+                )
+            ];
+
+            const byClient = getAllClientNames().map(cl => {
+                const list = baseList.filter(c => c.client === cl);
+                const avgLoadStart = (() => {
+                    const arr = list.map(i => calcDiffMinutes(i.arrivalTime, i.loadStart)).filter(v => v !== null);
+                    return arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+                })();
+                const avgBilling = (() => {
+                    const arr = list.map(i => calcDiffMinutes(i.loadEnd, i.nfTime)).filter(v => v !== null);
+                    return arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+                })();
+                return {
+                    client: cl,
+                    total: list.length,
+                    retirados: list.filter(c => c.status === 'RETIRADO').length,
+                    ativos: list.filter(c => c.status !== 'RETIRADO').length,
+                    avgLoadStart,
+                    avgBilling
+                };
+            });
+
+            const armadores = ['LOGIN', 'MERCOSUL', 'MSC', 'MAERSK', 'CMA CGM', 'HAPAG-LLOYD', 'OUTRO'];
+            const byArmador = armadores.map(arm => ({
+                armador: arm,
+                count: baseList.filter(c => c.armador === arm).length
+            })).filter(a => a.count > 0);
+
+            const deadlineEntries = baseList
+                .filter(c => c.deadlineTime)
+                .map(c => {
+                    const targetMs = new Date(c.deadlineTime).getTime();
+                    if (isNaN(targetMs)) return null;
+                    const refMs = (c.status === 'RETIRADO' && c.pickupTime && !isNaN(new Date(c.pickupTime).getTime()))
+                        ? new Date(c.pickupTime).getTime()
+                        : Date.now();
+                    const diffMins = Math.round((targetMs - refMs) / 60000);
+                    const isExceeded = diffMins < 0;
+                    const isUrgent = !isExceeded && c.status !== 'RETIRADO' && diffMins <= 720;
+                    return {
+                        ...c,
+                        diffMins,
+                        absMins: Math.abs(diffMins),
+                        isExceeded,
+                        isUrgent
+                    };
+                })
+                .filter(Boolean)
+                .sort((a, b) => a.diffMins - b.diffMins);
+
+            const exceededList = deadlineEntries.filter(d => d.isExceeded);
+            const urgentList = deadlineEntries.filter(d => d.isUrgent);
+            const safeList = deadlineEntries.filter(d => !d.isExceeded && !d.isUrgent);
+
+            const maxSlaBarMins = Math.max(
+                240,
+                ...slaCards.map((s, idx) => {
+                    const m = baseList
+                        .map(item => {
+                            if (idx === 0) return calcDiffMinutes(item.arrivalTime, item.loadStart);
+                            if (idx === 1) return calcDiffMinutes(item.loadStart, item.loadEnd);
+                            if (idx === 2) return calcDiffMinutes(item.loadEnd, item.nfTime);
+                            return calcDiffMinutes(item.nfTime, item.pickupTime);
+                        })
+                        .filter(v => typeof v === 'number' && v >= 0);
+                    return m.length ? Math.max(...m) : 0;
+                })
+            );
+
+            const maxDeadlineAbsMins = Math.max(
+                60,
+                ...deadlineEntries.map(d => d.absMins)
+            );
+
+            return `
+                <div class="space-y-5">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800 uppercase flex items-center gap-2">
+                                    <i class="fa-solid fa-gauge-high text-blue-600"></i> Indicadores de SLA Operacional (Média Realizada)
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Calculado automaticamente com base nos horários registrados em cada etapa do container.</p>
+                            </div>
+                            <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                                Base filtrada: ${total} CNTR(s)
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                            ${slaCards.map(sla => `
+                                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 flex flex-col justify-between space-y-3">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <div class="text-xs font-extrabold text-slate-800 uppercase">${sla.title}</div>
+                                            <div class="text-[11px] text-slate-500 mt-0.5">${sla.subtitle}</div>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${sla.badgeClass}">
+                                            ${sla.statusBadge}
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <div class="font-mono text-2xl font-extrabold text-slate-900">${sla.avgFormatted}</div>
+                                        <div class="text-[11px] text-slate-500 mt-0.5">
+                                            Meta: <strong class="text-slate-700">${sla.targetFormatted}</strong> • Base: <strong class="text-slate-700">${sla.samples}</strong> CNTR(s)
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <div class="flex justify-between text-[11px] font-semibold text-slate-600">
+                                            <span>Aderência à meta</span>
+                                            <span>${sla.compliancePct !== null ? `${sla.compliancePct}%` : '-'}</span>
+                                        </div>
+                                        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                                            <div class="h-full ${sla.barClass} rounded-full transition-all" style="width: ${sla.compliancePct !== null ? sla.compliancePct : 0}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800 uppercase flex items-center gap-2">
+                                    <i class="fa-solid fa-chart-column text-indigo-600"></i> Gráfico Comparativo de Tempos de SLA (Média vs. Meta)
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Comparação visual da duração média de cada etapa em relação ao limite alvo.</p>
+                            </div>
+                            <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span> Dentro da meta</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500"></span> Acima da meta</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-0.5 h-3.5 bg-slate-900"></span> Linha de Meta</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3.5">
+                            ${slaCards.map((sla, idx) => {
+                                const targets = [120, 180, 90, 120];
+                                const targetMins = targets[idx] || 120;
+                                const durations = baseList
+                                    .map(item => {
+                                        if (idx === 0) return calcDiffMinutes(item.arrivalTime, item.loadStart);
+                                        if (idx === 1) return calcDiffMinutes(item.loadStart, item.loadEnd);
+                                        if (idx === 2) return calcDiffMinutes(item.loadEnd, item.nfTime);
+                                        return calcDiffMinutes(item.nfTime, item.pickupTime);
+                                    })
+                                    .filter(v => typeof v === 'number' && v >= 0);
+
+                                const avgMins = durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : 0;
+                                const barPct = durations.length ? Math.min(100, Math.round((avgMins / maxSlaBarMins) * 100)) : 0;
+                                const targetPct = Math.min(100, Math.round((targetMins / maxSlaBarMins) * 100));
+                                const overTarget = durations.length > 0 && avgMins > targetMins;
+
+                                return `
+                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                            <span class="font-bold text-slate-800">${sla.title} <span class="font-normal text-slate-500">(${sla.subtitle})</span></span>
+                                            <span class="font-mono font-bold ${overTarget ? 'text-rose-700' : 'text-slate-800'}">
+                                                Média: ${sla.avgFormatted} <span class="text-slate-400 font-normal">/ Meta: ${formatDurationMins(targetMins)}</span>
+                                            </span>
+                                        </div>
+                                        <div class="relative w-full h-4 bg-slate-200 rounded-lg overflow-visible">
+                                            <div class="h-full ${overTarget ? 'bg-rose-500' : (durations.length ? 'bg-emerald-500' : 'bg-slate-300')} rounded-lg transition-all" style="width: ${barPct}%"></div>
+                                            <div title="Meta: ${formatDurationMins(targetMins)}" class="absolute -top-1 -bottom-1 w-0.5 bg-slate-900 z-10" style="left: ${targetPct}%"></div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border ${exceededList.length > 0 ? 'border-rose-300' : 'border-slate-200'} shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800 uppercase flex items-center gap-2">
+                                    <i class="fa-solid fa-ship ${exceededList.length > 0 ? 'text-rose-600' : 'text-sky-600'}"></i> Controle & Gráfico de Deadline do Navio
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Acompanha o tempo restante ou o tempo ultrapassado em relação ao Deadline cadastrado.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                                <span class="px-2.5 py-1 rounded-full border ${exceededList.length > 0 ? 'bg-rose-100 text-rose-800 border-rose-300 animate-pulse' : 'bg-slate-100 text-slate-600 border-slate-200'}">
+                                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Ultrapassados: ${exceededList.length}
+                                </span>
+                                <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                                    <i class="fa-solid fa-clock mr-1"></i> Próximos (&le;12h): ${urgentList.length}
+                                </span>
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                    <i class="fa-solid fa-check mr-1"></i> No prazo: ${safeList.length}
+                                </span>
+                            </div>
+                        </div>
+
+                        ${exceededList.length > 0 ? `
+                            <div class="bg-rose-50 border border-rose-200 rounded-xl p-3.5 text-xs text-rose-900 space-y-1">
+                                <div class="font-extrabold text-rose-800 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-exclamation"></i>
+                                    <span>ATENÇÃO: ${exceededList.length} container(s) ultrapassaram o Deadline!</span>
+                                </div>
+                                <p class="text-rose-700">Verifique imediatamente os registros em vermelho abaixo para evitar perda de janela/embarque.</p>
+                            </div>
+                        ` : ''}
+
+                        ${deadlineEntries.length === 0 ? `
+                            <div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                                Nenhum container com data/hora de Deadline cadastrada nos filtros atuais.
+                            </div>
+                        ` : `
+                            <div class="space-y-2.5">
+                                ${deadlineEntries.map(d => {
+                                    const widthPct = Math.max(6, Math.min(100, Math.round((d.absMins / maxDeadlineAbsMins) * 100)));
+                                    const labelTime = formatDurationMins(d.absMins);
+                                    const isDone = d.status === 'RETIRADO';
+                                    const statusText = d.isExceeded
+                                        ? `ULTRAPASSOU EM ${labelTime}`
+                                        : (isDone ? `Concluído com ${labelTime} de margem` : `Restam ${labelTime}`);
+
+                                    const rowStyle = d.isExceeded
+                                        ? 'bg-rose-50/80 border-rose-300'
+                                        : (d.isUrgent ? 'bg-amber-50/60 border-amber-200' : 'bg-slate-50 border-slate-200');
+
+                                    const barStyle = d.isExceeded
+                                        ? 'bg-rose-600'
+                                        : (d.isUrgent ? 'bg-amber-500' : 'bg-emerald-500');
+
+                                    const textStyle = d.isExceeded
+                                        ? 'text-rose-700 font-extrabold'
+                                        : (d.isUrgent ? 'text-amber-800 font-bold' : 'text-emerald-700 font-semibold');
+
+                                    return `
+                                        <div class="p-3 rounded-xl border ${rowStyle} space-y-1.5">
+                                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                <div class="flex items-center gap-2 flex-wrap">
+                                                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${getClientStyle(d.client).badge}">${d.client}</span>
+                                                    <span class="font-mono font-extrabold text-slate-900">${d.cntr || 'A DEFINIR'}</span>
+                                                    <span class="font-mono text-slate-500">BKG: ${d.booking || '-'}</span>
+                                                    <span class="text-slate-500">• Deadline: <strong>${formatDateTimeShort(d.deadlineTime)}</strong></span>
+                                                </div>
+                                                <span class="font-mono text-xs ${textStyle}">${statusText}</span>
+                                            </div>
+                                            <div class="w-full h-2.5 bg-white/80 border border-slate-200/70 rounded-full overflow-hidden">
+                                                <div class="h-full ${barStyle} rounded-full transition-all" style="width: ${widthPct}%"></div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <h3 class="text-sm font-extrabold text-slate-800 uppercase flex items-center gap-2">
+                                <i class="fa-solid fa-building text-blue-600"></i> Volume & SLA por Operação / Cliente
+                            </h3>
+                            <div class="space-y-3">
+                                ${byClient.map(row => {
+                                    const pct = total > 0 ? Math.round((row.total / total) * 100) : 0;
+                                    const cStyle = getClientStyle(row.client);
+                                    return `
+                                        <div class="space-y-1 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                                            <div class="flex flex-wrap justify-between gap-1 text-xs font-bold">
+                                                <span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${cStyle.badge}">${row.client}</span>
+                                                <span class="text-slate-500">${row.total} CNTRs (${row.ativos} ativos / ${row.retirados} retirados)</span>
+                                            </div>
+                                            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden my-1.5">
+                                                <div class="h-full ${cStyle.bar} rounded-full" style="width: ${pct}%"></div>
+                                            </div>
+                                            <div class="flex flex-wrap gap-3 text-[11px] text-slate-600 font-mono">
+                                                <span>Carga: <strong>${formatDurationMins(row.avgLoadStart)}</strong></span>
+                                                <span>Faturamento (NF): <strong>${formatDurationMins(row.avgBilling)}</strong></span>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <h3 class="text-sm font-extrabold text-slate-800 uppercase flex items-center gap-2">
+                                <i class="fa-solid fa-ship text-emerald-600"></i> Distribuição por Armador
+                            </h3>
+                            ${byArmador.length === 0 ? `<p class="text-xs text-slate-400">Nenhum dado cadastrado ainda.</p>` : `
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                    ${byArmador.map(a => `
+                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                            <div class="text-xs font-bold text-slate-500">${a.armador}</div>
+                                            <div class="text-2xl font-extrabold text-slate-800 mt-1">${a.count}</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.renderApp = function() {
+            updateKPIsAndTabs();
+            const area = document.getElementById('main-content-area');
+            if (!area) return;
+
+            if (currentViewMode === 'DASHBOARD') {
+                area.innerHTML = renderDashboardView();
+                return;
+            }
+            const list = getFilteredContainers(false);
+            if (currentViewMode === 'KANBAN') {
+                area.innerHTML = renderKanbanView(list);
+            } else {
+                area.innerHTML = renderTableView(list);
+            }
+        };
+
+        // =========================================================================
+        // CONTROLES DE FILTRO E VISUALIZAÇÃO
+        // =========================================================================
+        window.setClientFilter = function(client) {
+            currentClientFilter = client;
+            renderApp();
+        };
+
+        window.setStatusFilter = function(status) {
+            currentStatusFilter = status;
+            renderApp();
+        };
+
+        window.setArmadorFilter = function(armador) {
+            currentArmadorFilter = armador;
+            renderApp();
+        };
+
+        window.setViewMode = function(mode) {
+            currentViewMode = mode;
+            ['TABLE', 'KANBAN', 'DASHBOARD'].forEach(m => {
+                const btn = document.getElementById(`btn-view-${m}`);
+                if (!btn) return;
+                if (m === mode) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-white text-slate-800 shadow-sm transition cursor-pointer';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-500 hover:text-slate-800 transition cursor-pointer';
+                }
+            });
+            renderApp();
+        };
+
+        window.refreshScreenData = function() {
+            renderApp();
+            forceCloudSyncNow();
+        };
+
+        // =========================================================================
+        // MODAIS DE CADASTRO, EDIÇÃO, CÓPIA E AVANÇO DE ETAPA
+        // =========================================================================
+        window.openModal = function(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+            }
+        };
+
+        window.closeModal = function(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            }
+        };
+
+        window.handleOperationChange = function() {
+            const op = document.getElementById('form-client').value;
+            const armSelect = document.getElementById('form-armador');
+            if (op === 'HISENSE') armSelect.value = 'LOGIN';
+        };
+
+        window.openNewModal = function() {
+            document.getElementById('container-form').reset();
+            populateClientSelect(currentClientFilter !== 'TODOS' ? currentClientFilter : 'VIX');
+            document.getElementById('edit-id').value = '';
+            document.getElementById('modal-title').innerHTML = '<i class="fa-solid fa-box text-blue-400"></i> <span>Programar Novo Container</span>';
+            document.getElementById('repeat-program-wrapper').classList.remove('hidden');
+            document.getElementById('form-repeat-days').value = '1';
+
+            handleOperationChange();
+            document.getElementById('form-sched-time').value = getCurrentLocalDateTimeInput();
+            openModal('container-modal');
+        };
+
+        window.openEditModal = function(id) {
+            const item = containers.find(c => c.id === id);
+            if (!item) return;
+
+            populateClientSelect(item.client || 'VIX');
+            document.getElementById('edit-id').value = item.id;
+            document.getElementById('modal-title').innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-400"></i> <span>Editar Registro de Container</span>';
+            document.getElementById('repeat-program-wrapper').classList.add('hidden');
+
+            document.getElementById('form-client').value = item.client || 'VIX';
+            document.getElementById('form-armador').value = item.armador || 'MERCOSUL';
+            document.getElementById('form-status').value = item.status || 'PROGRAMADO';
+            document.getElementById('form-cntr').value = item.cntr || '';
+            document.getElementById('form-booking').value = item.booking || '';
+            document.getElementById('form-destination').value = item.destination || '';
+            document.getElementById('form-dock').value = item.dock || '';
+            document.getElementById('form-sched-time').value = item.schedTime || '';
+            document.getElementById('form-deadline-time').value = item.deadlineTime || '';
+            document.getElementById('form-arrival-time').value = item.arrivalTime || '';
+            document.getElementById('form-load-start').value = item.loadStart || '';
+            document.getElementById('form-load-end').value = item.loadEnd || '';
+            document.getElementById('form-seal').value = item.seal || '';
+            document.getElementById('form-nf').value = item.nf || '';
+            document.getElementById('form-nf-time').value = item.nfTime || '';
+            document.getElementById('form-pickup-time').value = item.pickupTime || '';
+            document.getElementById('form-obs').value = item.obs || '';
+
+            openModal('container-modal');
+        };
+
+        window.saveContainer = async function(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-id').value;
+            const repeatQty = editId ? 1 : parseInt(document.getElementById('form-repeat-days').value || '1', 10);
+
+            const basePayload = {
+                client: document.getElementById('form-client').value,
+                armador: document.getElementById('form-armador').value,
+                status: document.getElementById('form-status').value,
+                cntr: document.getElementById('form-cntr').value.trim().toUpperCase(),
+                booking: document.getElementById('form-booking').value.trim().toUpperCase(),
+                destination: document.getElementById('form-destination').value.trim(),
+                dock: document.getElementById('form-dock').value.trim(),
+                schedTime: document.getElementById('form-sched-time').value,
+                deadlineTime: document.getElementById('form-deadline-time').value,
+                arrivalTime: document.getElementById('form-arrival-time').value,
+                loadStart: document.getElementById('form-load-start').value,
+                loadEnd: document.getElementById('form-load-end').value,
+                seal: document.getElementById('form-seal').value.trim().toUpperCase(),
+                nf: document.getElementById('form-nf').value.trim().toUpperCase(),
+                nfTime: document.getElementById('form-nf-time').value,
+                pickupTime: document.getElementById('form-pickup-time').value,
+                obs: document.getElementById('form-obs').value.trim()
+            };
+
+            closeModal('container-modal');
+
+            if (editId) {
+                const existing = containers.find(c => c.id === editId) || {};
+                const statusChanged = existing.status !== basePayload.status;
+                showToast('Registro salvo na tela! Sincronizando...', 'info');
+                await persistContainer({
+                    ...existing,
+                    ...basePayload,
+                    id: editId,
+                    stageUpdatedAt: statusChanged ? new Date().toISOString() : (existing.stageUpdatedAt || new Date().toISOString())
+                });
+                showToast(cloudErrorCode ? 'Salvo localmente (nuvem offline).' : 'Registro atualizado com sucesso!');
+            } else {
+                const itemsToSave = [];
+                for (let i = 0; i < repeatQty; i++) {
+                    const newId = `cntr_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}`;
+                    itemsToSave.push({
+                        ...basePayload,
+                        id: newId,
+                        cntr: i === 0 ? basePayload.cntr : '',
+                        stageUpdatedAt: new Date().toISOString(),
+                        createdAt: new Date().toISOString()
+                    });
+                }
+                showToast(repeatQty > 1
+                    ? `${repeatQty} programações salvas! Sincronizando...`
+                    : 'Container salvo! Sincronizando...', 'info');
+                await Promise.all(itemsToSave.map(item => persistContainer(item)));
+                showToast(cloudErrorCode
+                    ? 'Salvo localmente neste PC (nuvem offline).'
+                    : (repeatQty > 1
+                        ? `${repeatQty} programações criadas para o mesmo dia e booking!`
+                        : 'Container programado com sucesso!'));
+            }
+        };
+
+        window.duplicateContainer = async function(id) {
+            const orig = containers.find(c => c.id === id);
+            if (!orig) return;
+
+            const copy = {
+                ...orig,
+                id: `cntr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                cntr: '',
+                status: 'PROGRAMADO',
+                arrivalTime: '',
+                loadStart: '',
+                loadEnd: '',
+                seal: '',
+                nf: '',
+                nfTime: '',
+                pickupTime: '',
+                stageUpdatedAt: new Date().toISOString(),
+                createdAt: new Date().toISOString()
+            };
+
+            await persistContainer(copy);
+            showToast('Cópia criada no mesmo dia, booking e deadline!');
+        };
+
+        let pendingDeleteId = null;
+
+        window.deleteContainer = async function(id) {
+            if (!activeSession || activeSession.role !== 'ADMIN') {
+                showToast('Apenas administradores podem excluir registros.', 'error');
+                return;
+            }
+            const item = containers.find(c => String(c.id) === String(id));
+            if (!item) return;
+
+            pendingDeleteId = String(id);
+            const clientEl = document.getElementById('delete-confirm-client');
+            const cntrEl = document.getElementById('delete-confirm-cntr');
+            const bookingEl = document.getElementById('delete-confirm-booking');
+
+            if (clientEl) clientEl.textContent = item.client || '-';
+            if (cntrEl) cntrEl.textContent = item.cntr || 'A DEFINIR';
+            if (bookingEl) bookingEl.textContent = item.booking || '-';
+
+            openModal('delete-confirm-modal');
+        };
+
+        window.confirmDeleteContainer = async function() {
+            if (!activeSession || activeSession.role !== 'ADMIN') {
+                showToast('Apenas administradores podem excluir registros.', 'error');
+                closeModal('delete-confirm-modal');
+                return;
+            }
+            const idToDelete = pendingDeleteId;
+            pendingDeleteId = null;
+            closeModal('delete-confirm-modal');
+
+            if (!idToDelete) return;
+            await removeContainerFromCloud(idToDelete);
+            showToast('Registro removido!', 'info');
+        };
+
+        window.openStepModal = function(id) {
+            const item = containers.find(c => c.id === id);
+            if (!item) return;
+            const currentStage = STAGES[item.status];
+            if (!currentStage || !currentStage.next) return;
+
+            const nowStr = getCurrentLocalDateTimeInput();
+
+            document.getElementById('step-container-id').value = item.id;
+            document.getElementById('step-target-status').value = currentStage.next;
+            document.getElementById('step-modal-title').innerHTML = `<i class="fa-solid fa-forward-step text-emerald-400"></i> <span>${currentStage.nextLabel}</span>`;
+            document.getElementById('step-cntr-display').textContent = item.cntr || 'A DEFINIR';
+            document.getElementById('step-time-display').textContent = formatDateTimeShort(nowStr);
+            document.getElementById('step-obs').value = item.obs || '';
+
+            const fieldsEl = document.getElementById('step-dynamic-fields');
+            let html = `
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Data/Hora da Etapa *</label>
+                    <input type="datetime-local" id="step-datetime" value="${nowStr}" required
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+            `;
+
+            if (currentStage.next === 'VAZIO_PATIO') {
+                html += `
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nº do Container *</label>
+                        <input type="text" id="step-cntr-input" value="${item.cntr || ''}" maxlength="11" required placeholder="Ex: MRKU4521908"
+                            class="w-full px-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Vaga no Pátio / Doca</label>
+                            <input type="text" id="step-dock-input" value="${item.dock || ''}" placeholder="Ex: Vaga Pátio 02"
+                                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nº do Lacre <span class="text-slate-400 font-normal normal-case">(Opcional)</span></label>
+                            <input type="text" id="step-seal-input" value="${item.seal || ''}" placeholder="Ex: 1929146"
+                                class="w-full px-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+                `;
+            } else if (currentStage.next === 'CARREGANDO') {
+                html += `
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nº do Container *</label>
+                        <input type="text" id="step-cntr-input" value="${item.cntr || ''}" maxlength="11" required placeholder="Ex: MRKU4521908"
+                            class="w-full px-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Doca de Carregamento *</label>
+                        <input type="text" id="step-dock-input" value="${item.dock || ''}" required placeholder="Ex: Doca 04"
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                `;
+            } else if (currentStage.next === 'CARREGADO_NF') {
+                html += `
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nº do Lacre *</label>
+                        <input type="text" id="step-seal-input" value="${item.seal || ''}" required placeholder="Ex: 1929146"
+                            class="w-full px-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                `;
+            } else if (currentStage.next === 'PARA_RETIRAR') {
+                html += `
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nº da Nota Fiscal (NF) *</label>
+                        <input type="text" id="step-nf-input" value="${item.nf || ''}" required placeholder="Ex: 8010/8011"
+                            class="w-full px-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                `;
+            }
+
+            fieldsEl.innerHTML = html;
+            openModal('step-modal');
+        };
+
+        window.confirmStepTransition = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('step-container-id').value;
+            const targetStatus = document.getElementById('step-target-status').value;
+            const dt = document.getElementById('step-datetime').value;
+            const obs = document.getElementById('step-obs').value.trim();
+
+            const item = containers.find(c => c.id === id);
+            if (!item) return;
+
+            const updated = {
+                ...item,
+                status: targetStatus,
+                obs,
+                stageUpdatedAt: new Date().toISOString()
+            };
+
+            const cntrIn = document.getElementById('step-cntr-input');
+            const dockIn = document.getElementById('step-dock-input');
+            const sealIn = document.getElementById('step-seal-input');
+            const nfIn = document.getElementById('step-nf-input');
+
+            if (cntrIn) updated.cntr = cntrIn.value.trim().toUpperCase();
+            if (dockIn) updated.dock = dockIn.value.trim();
+            if (sealIn) {
+                const sealVal = sealIn.value.trim().toUpperCase();
+                if (sealVal || targetStatus === 'CARREGADO_NF') {
+                    updated.seal = sealVal;
+                }
+            }
+            if (nfIn) updated.nf = nfIn.value.trim().toUpperCase();
+
+            if (targetStatus === 'VAZIO_PATIO') updated.arrivalTime = dt;
+            if (targetStatus === 'CARREGANDO') updated.loadStart = dt;
+            if (targetStatus === 'CARREGADO_NF') updated.loadEnd = dt;
+            if (targetStatus === 'PARA_RETIRAR') updated.nfTime = dt;
+            if (targetStatus === 'RETIRADO') updated.pickupTime = dt;
+
+            closeModal('step-modal');
+            await persistContainer(updated);
+            showToast(`Etapa atualizada: ${STAGES[targetStatus]?.short || targetStatus}`);
+        };
+
+        // =========================================================================
+        // EXPORTAÇÃO CSV E RESUMO WHATSAPP
+        // =========================================================================
+        window.exportToCSV = function() {
+            const list = getFilteredContainers(false);
+            if (list.length === 0) {
+                showToast('Não há registros na visualização atual para exportar.', 'error');
+                return;
+            }
+            const arrivalOrderMap = buildArrivalOrderMap();
+            const headers = ['Ordem_Chegada', 'Operacao', 'Armador', 'Container', 'Booking', 'Destino', 'Status', 'Doca', 'Programacao', 'Deadline', 'Chegada_Vazio', 'Inicio_Carga', 'Fim_Carga', 'Lacre', 'NF', 'Faturamento', 'Retirada', 'Observacoes'];
+            const rows = list.map(c => {
+                const pos = arrivalOrderMap.get(String(c.id));
+                return [
+                    pos ? `${pos}º` : '', c.client, c.armador, c.cntr || 'A DEFINIR', c.booking, c.destination,
+                    STAGES[c.status]?.label || c.status, c.dock, c.schedTime, c.deadlineTime,
+                    c.arrivalTime, c.loadStart, c.loadEnd, c.seal, c.nf, c.nfTime, c.pickupTime,
+                    (c.obs || '').replace(/;/g, ',')
+                ].map(v => `"${v || ''}"`).join(';');
+            });
+
+            const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `VIX_Containers_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Planilha CSV exportada com sucesso!');
+        };
+
+        window.copyWhatsAppSummary = function() {
+            const list = getFilteredContainers(true);
+            const arrivalOrderMap = buildArrivalOrderMap();
+            const now = new Date();
+            const header = `*STATUS PÁTIO VIX - ${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}*\n`;
+
+            const groups = ['PROGRAMADO', 'VAZIO_PATIO', 'CARREGANDO', 'CARREGADO_NF', 'PARA_RETIRAR', 'RETIRADO'];
+            const lines = groups.map(stKey => {
+                const items = list.filter(i => i.status === stKey);
+                if (items.length === 0) return null;
+                const st = STAGES[stKey];
+                const sub = items.map(i => {
+                    const pos = arrivalOrderMap.get(String(i.id));
+                    return `  • ${pos ? `(#${pos}º) ` : ''}[${i.client}] ${i.cntr || 'A DEFINIR'} | BKG: ${i.booking}${i.destination ? ` | Dest: ${i.destination}` : ''}${i.dock ? ` | ${i.dock}` : ''}${i.seal ? ` | Lacre: ${i.seal}` : ''}`;
+                }).join('\n');
+                return `\n*${st.label.toUpperCase()} (${items.length}):*\n${sub}`;
+            }).filter(Boolean);
+
+            const text = header + (lines.length ? lines.join('\n') : '\nNenhum container registrado.');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Resumo do turno copiado para o WhatsApp!');
+        };
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msgEl = document.getElementById('toast-msg');
+            if (!toast || !msgEl) return;
+
+            msgEl.textContent = msg;
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-400 text-lg';
+            } else if (type === 'info') {
+                icon.className = 'fa-solid fa-circle-info text-blue-400 text-lg';
+            } else {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400 text-lg';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        // =========================================================================
+        // INICIALIZAÇÃO DO SISTEMA
+        // =========================================================================
+        let lastImmediateActionKey = '';
+        let lastImmediateActionTime = 0;
+
+        function runCardActionImmediate(action, id) {
+            if (!action || !id) return false;
+            const now = Date.now();
+            const key = `${action}:${id}`;
+            if (key === lastImmediateActionKey && (now - lastImmediateActionTime) < 350) {
+                return true;
+            }
+            lastImmediateActionKey = key;
+            lastImmediateActionTime = now;
+
+            if (action === 'step') {
+                window.openStepModal(id);
+                return true;
+            }
+            if (action === 'duplicate') {
+                window.duplicateContainer(id);
+                return true;
+            }
+            if (action === 'edit') {
+                window.openEditModal(id);
+                return true;
+            }
+            if (action === 'delete') {
+                window.deleteContainer(id);
+                return true;
+            }
+            return false;
+        }
+
+        document.addEventListener('pointerdown', (event) => {
+            if (event.button !== undefined && event.button !== 0) return;
+            const btn = event.target?.closest?.('button[data-action][data-id]');
+            if (!btn) return;
+            const action = btn.getAttribute('data-action');
+            const id = btn.getAttribute('data-id');
+            event.preventDefault();
+            event.stopPropagation();
+            runCardActionImmediate(action, id);
+        }, { capture: true, passive: false });
+
+        activeSession = readSession();
+        applyAuthUI();
+        populateClientSelect('VIX');
+        updateLiveClock();
+        setInterval(updateLiveClock, 1000);
+        setInterval(() => scheduleRenderApp(), 60000);
+        renderApp();
+        startUsersCloudSync();
+        startCloudSync();
+    </script>
+</body>
+</html>

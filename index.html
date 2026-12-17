@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -427,19 +427,19 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Chegada Vazio</label>
-                        <input type="datetime-local" id="form-arrival-time" 
+                        <input type="datetime-local" id="form-arrival-time" onchange="syncStatusFromDates('arrival')" 
                             class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Início Carregamento</label>
-                        <input type="datetime-local" id="form-load-start" 
+                        <input type="datetime-local" id="form-load-start" onchange="syncStatusFromDates('loadStart')" 
                             class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Fim Carregamento</label>
-                        <input type="datetime-local" id="form-load-end" 
+                        <input type="datetime-local" id="form-load-end" onchange="syncStatusFromDates('loadEnd')" 
                             class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                 </div>
@@ -465,7 +465,7 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Data/Hora Faturamento</label>
-                        <input type="datetime-local" id="form-nf-time" 
+                        <input type="datetime-local" id="form-nf-time" onchange="syncStatusFromDates('nfTime')" 
                             class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                 </div>
@@ -473,7 +473,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Data/Hora Retirada</label>
-                        <input type="datetime-local" id="form-pickup-time" 
+                        <input type="datetime-local" id="form-pickup-time" onchange="syncStatusFromDates('pickupTime')" 
                             class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
 
@@ -1135,6 +1135,7 @@
                 short: 'Programado',
                 badge: 'bg-slate-100 text-slate-700 border-slate-300',
                 dot: 'bg-slate-500',
+                prev: null,
                 next: 'VAZIO_PATIO',
                 nextLabel: 'Chegou Vazio',
                 nextBtn: 'bg-amber-600 hover:bg-amber-500'
@@ -1145,6 +1146,7 @@
                 short: 'Vazio Pátio',
                 badge: 'bg-amber-50 text-amber-800 border-amber-300',
                 dot: 'bg-amber-500',
+                prev: 'PROGRAMADO',
                 next: 'CARREGANDO',
                 nextLabel: 'Iniciar Carga',
                 nextBtn: 'bg-blue-600 hover:bg-blue-500'
@@ -1155,6 +1157,7 @@
                 short: 'Carregando',
                 badge: 'bg-blue-50 text-blue-800 border-blue-300',
                 dot: 'bg-blue-600',
+                prev: 'VAZIO_PATIO',
                 next: 'CARREGADO_NF',
                 nextLabel: 'Fim Carga / Lacre',
                 nextBtn: 'bg-purple-600 hover:bg-purple-500'
@@ -1165,6 +1168,7 @@
                 short: 'Aguard. NF',
                 badge: 'bg-purple-50 text-purple-800 border-purple-300',
                 dot: 'bg-purple-600',
+                prev: 'CARREGANDO',
                 next: 'PARA_RETIRAR',
                 nextLabel: 'Lançar NF / D.P.',
                 nextBtn: 'bg-emerald-600 hover:bg-emerald-500'
@@ -1175,6 +1179,7 @@
                 short: 'Para Retirar',
                 badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
                 dot: 'bg-emerald-500',
+                prev: 'CARREGADO_NF',
                 next: 'RETIRADO',
                 nextLabel: 'Confirmar Retirada',
                 nextBtn: 'bg-teal-700 hover:bg-teal-600'
@@ -1185,6 +1190,7 @@
                 short: 'Retirado',
                 badge: 'bg-teal-50 text-teal-800 border-teal-300',
                 dot: 'bg-teal-600',
+                prev: 'PARA_RETIRAR',
                 next: null,
                 nextLabel: 'Concluído',
                 nextBtn: ''
@@ -1949,6 +1955,12 @@
                                                 </span>
                                             `}
 
+                                            ${stage.prev ? `
+                                                <button type="button" data-action="revert" data-id="${item.id}" onclick="revertStage('${item.id}')" class="p-3 text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded-lg cursor-pointer" title="Voltar para etapa anterior (${STAGES[stage.prev].short})">
+                                                    <i class="fa-solid fa-rotate-left"></i>
+                                                </button>
+                                            ` : ''}
+
                                             <button type="button" data-action="duplicate" data-id="${item.id}" onclick="duplicateContainer('${item.id}')" class="p-3 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg cursor-pointer" title="Duplicar programação no mesmo dia">
                                                 <i class="fa-regular fa-copy"></i>
                                             </button>
@@ -2032,6 +2044,7 @@
                                                         ${st.nextLabel}
                                                     </button>
                                                 ` : `<span class="text-[11px] font-bold text-teal-700">Concluído</span>`}
+                                                ${st.prev ? `<button onclick="revertStage('${item.id}')" class="p-1.5 text-slate-400 hover:text-amber-600 cursor-pointer" title="Voltar etapa"><i class="fa-solid fa-rotate-left text-xs"></i></button>` : ''}
                                                 <button onclick="openEditModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fa-solid fa-pen text-xs"></i></button>
                                             </div>
                                         </div>
@@ -2506,7 +2519,7 @@
         };
 
         // =========================================================================
-        // MODAIS DE CADASTRO, EDIÇÃO, CÓPIA E AVANÇO DE ETAPA
+        // MODAIS DE CADASTRO, EDIÇÃO, CÓPIA E AVANÇO/RETORNO DE ETAPA
         // =========================================================================
         window.openModal = function(id) {
             const el = document.getElementById(id);
@@ -2528,6 +2541,66 @@
             const op = document.getElementById('form-client').value;
             const armSelect = document.getElementById('form-armador');
             if (op === 'HISENSE') armSelect.value = 'LOGIN';
+        };
+
+        window.syncStatusFromDates = function(changedField) {
+            const statusEl = document.getElementById('form-status');
+            if (!statusEl) return;
+
+            const arrival = document.getElementById('form-arrival-time')?.value;
+            const loadStart = document.getElementById('form-load-start')?.value;
+            const loadEnd = document.getElementById('form-load-end')?.value;
+            const nfTime = document.getElementById('form-nf-time')?.value;
+            const pickupTime = document.getElementById('form-pickup-time')?.value;
+
+            if (changedField === 'pickupTime' && !pickupTime && statusEl.value === 'RETIRADO') {
+                statusEl.value = nfTime ? 'PARA_RETIRAR' : (loadEnd ? 'CARREGADO_NF' : (loadStart ? 'CARREGANDO' : (arrival ? 'VAZIO_PATIO' : 'PROGRAMADO')));
+                return;
+            }
+            if (changedField === 'nfTime' && !nfTime && statusEl.value === 'PARA_RETIRAR') {
+                statusEl.value = loadEnd ? 'CARREGADO_NF' : (loadStart ? 'CARREGANDO' : (arrival ? 'VAZIO_PATIO' : 'PROGRAMADO'));
+                return;
+            }
+            if (changedField === 'loadEnd' && !loadEnd && statusEl.value === 'CARREGADO_NF') {
+                statusEl.value = loadStart ? 'CARREGANDO' : (arrival ? 'VAZIO_PATIO' : 'PROGRAMADO');
+                return;
+            }
+            if (changedField === 'loadStart' && !loadStart && statusEl.value === 'CARREGANDO') {
+                statusEl.value = arrival ? 'VAZIO_PATIO' : 'PROGRAMADO';
+                return;
+            }
+            if (changedField === 'arrival' && !arrival && statusEl.value === 'VAZIO_PATIO') {
+                statusEl.value = 'PROGRAMADO';
+            }
+        };
+
+        window.revertStage = async function(id) {
+            const item = containers.find(c => String(c.id) === String(id));
+            if (!item) return;
+            const currentStage = STAGES[item.status];
+            if (!currentStage || !currentStage.prev) return;
+
+            const prevStatus = currentStage.prev;
+            const updated = {
+                ...item,
+                status: prevStatus,
+                stageUpdatedAt: new Date().toISOString()
+            };
+
+            if (item.status === 'RETIRADO') {
+                updated.pickupTime = '';
+            } else if (item.status === 'PARA_RETIRAR') {
+                updated.nfTime = '';
+            } else if (item.status === 'CARREGADO_NF') {
+                updated.loadEnd = '';
+            } else if (item.status === 'CARREGANDO') {
+                updated.loadStart = '';
+            } else if (item.status === 'VAZIO_PATIO') {
+                updated.arrivalTime = '';
+            }
+
+            await persistContainer(updated);
+            showToast(`Voltou para etapa: ${STAGES[prevStatus]?.short || prevStatus}`, 'info');
         };
 
         window.openNewModal = function() {
@@ -2930,6 +3003,10 @@
 
             if (action === 'step') {
                 window.openStepModal(id);
+                return true;
+            }
+            if (action === 'revert') {
+                window.revertStage(id);
                 return true;
             }
             if (action === 'duplicate') {

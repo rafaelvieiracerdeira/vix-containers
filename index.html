@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -524,6 +524,40 @@
                     <button type="button" onclick="confirmDeleteContainer()" class="px-5 py-2 text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-trash-can"></i>
                         <span>Sim, Excluir</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6: CONFIRMAR DUPLICAÇÃO / CÓPIA -->
+    <div id="duplicate-confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                    <i class="fa-regular fa-copy text-blue-400"></i>
+                    <span>Confirmar Cópia</span>
+                </h3>
+                <button onclick="closeModal('duplicate-confirm-modal')" class="text-slate-400 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-sm text-slate-700">
+                    Deseja mesmo criar uma cópia desta programação no mesmo dia, booking e deadline?
+                </p>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+                    <div><span class="text-slate-400 font-semibold">Operação:</span> <strong id="duplicate-confirm-client" class="text-slate-800">-</strong></div>
+                    <div><span class="text-slate-400 font-semibold">Booking:</span> <strong id="duplicate-confirm-booking" class="font-mono text-slate-700">-</strong></div>
+                    <div><span class="text-slate-400 font-semibold">Programação:</span> <strong id="duplicate-confirm-sched" class="text-slate-700">-</strong></div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('duplicate-confirm-modal')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="confirmDuplicateContainer()" class="px-5 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Sim, Criar Cópia</span>
                     </button>
                 </div>
             </div>
@@ -1664,7 +1698,7 @@
         // FILTROS E RENDERIZAÇÃO DA INTERFACE
         // =========================================================================
         function isUserInteractingWithFormOrModal() {
-            const modalIds = ['container-modal', 'delete-confirm-modal', 'step-modal', 'users-modal', 'add-client-modal'];
+            const modalIds = ['container-modal', 'delete-confirm-modal', 'duplicate-confirm-modal', 'step-modal', 'users-modal', 'add-client-modal'];
             const hasOpenModal = modalIds.some(id => {
                 const el = document.getElementById(id);
                 return el && !el.classList.contains('hidden');
@@ -2687,31 +2721,47 @@
                 });
                 showToast(cloudErrorCode ? 'Salvo localmente (nuvem offline).' : 'Registro atualizado com sucesso!');
             } else {
-                const itemsToSave = [];
-                for (let i = 0; i < repeatQty; i++) {
-                    const newId = `cntr_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}`;
-                    itemsToSave.push({
+                const qty = Math.max(1, isNaN(repeatQty) ? 1 : repeatQty);
+                showToast(qty > 1 ? `Gerando ${qty} programações...` : 'Salvando programação...', 'info');
+                for (let i = 0; i < qty; i++) {
+                    const newItem = {
                         ...basePayload,
-                        id: newId,
+                        id: `cntr_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}`,
                         cntr: i === 0 ? basePayload.cntr : '',
                         stageUpdatedAt: new Date().toISOString(),
                         createdAt: new Date().toISOString()
-                    });
+                    };
+                    await persistContainer(newItem);
                 }
-                showToast(repeatQty > 1
-                    ? `${repeatQty} programações salvas! Sincronizando...`
-                    : 'Container salvo! Sincronizando...', 'info');
-                await Promise.all(itemsToSave.map(item => persistContainer(item)));
-                showToast(cloudErrorCode
-                    ? 'Salvo localmente neste PC (nuvem offline).'
-                    : (repeatQty > 1
-                        ? `${repeatQty} programações criadas para o mesmo dia e booking!`
-                        : 'Container programado com sucesso!'));
+                showToast(qty > 1 ? `${qty} programações criadas com sucesso!` : 'Container programado com sucesso!');
             }
         };
 
-        window.duplicateContainer = async function(id) {
-            const orig = containers.find(c => c.id === id);
+        let pendingDuplicateId = null;
+
+        window.duplicateContainer = function(id) {
+            const orig = containers.find(c => String(c.id) === String(id));
+            if (!orig) return;
+
+            pendingDuplicateId = String(id);
+            const clientEl = document.getElementById('duplicate-confirm-client');
+            const bookingEl = document.getElementById('duplicate-confirm-booking');
+            const schedEl = document.getElementById('duplicate-confirm-sched');
+
+            if (clientEl) clientEl.textContent = orig.client || '-';
+            if (bookingEl) bookingEl.textContent = orig.booking || '-';
+            if (schedEl) schedEl.textContent = formatDateTimeShort(orig.schedTime);
+
+            openModal('duplicate-confirm-modal');
+        };
+
+        window.confirmDuplicateContainer = async function() {
+            const idToCopy = pendingDuplicateId;
+            pendingDuplicateId = null;
+            closeModal('duplicate-confirm-modal');
+
+            if (!idToCopy) return;
+            const orig = containers.find(c => String(c.id) === String(idToCopy));
             if (!orig) return;
 
             const copy = {

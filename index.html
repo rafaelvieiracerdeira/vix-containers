@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -558,6 +558,40 @@
                     <button type="button" onclick="confirmDuplicateContainer()" class="px-5 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-regular fa-copy"></i>
                         <span>Sim, Criar Cópia</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 7: CONFIRMAR RETORNO DE ETAPA -->
+    <div id="revert-confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-amber-950 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-left text-amber-400"></i>
+                    <span>Confirmar Retorno de Etapa</span>
+                </h3>
+                <button onclick="closeModal('revert-confirm-modal')" class="text-amber-200 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-sm text-slate-700">
+                    Deseja realmente voltar este container para a etapa anterior? O horário registrado na etapa atual será limpo.
+                </p>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+                    <div><span class="text-slate-400 font-semibold">Container:</span> <strong id="revert-confirm-cntr" class="font-mono text-slate-900">-</strong></div>
+                    <div><span class="text-slate-400 font-semibold">Etapa atual:</span> <strong id="revert-confirm-from" class="text-slate-700">-</strong></div>
+                    <div><span class="text-slate-400 font-semibold">Voltar para:</span> <strong id="revert-confirm-to" class="text-amber-700">-</strong></div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('revert-confirm-modal')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="confirmRevertStage()" class="px-5 py-2 text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Sim, Voltar Etapa</span>
                     </button>
                 </div>
             </div>
@@ -1698,7 +1732,7 @@
         // FILTROS E RENDERIZAÇÃO DA INTERFACE
         // =========================================================================
         function isUserInteractingWithFormOrModal() {
-            const modalIds = ['container-modal', 'delete-confirm-modal', 'duplicate-confirm-modal', 'step-modal', 'users-modal', 'add-client-modal'];
+            const modalIds = ['container-modal', 'delete-confirm-modal', 'duplicate-confirm-modal', 'revert-confirm-modal', 'step-modal', 'users-modal', 'add-client-modal'];
             const hasOpenModal = modalIds.some(id => {
                 const el = document.getElementById(id);
                 return el && !el.classList.contains('hidden');
@@ -2608,8 +2642,33 @@
             }
         };
 
-        window.revertStage = async function(id) {
+        let pendingRevertId = null;
+
+        window.revertStage = function(id) {
             const item = containers.find(c => String(c.id) === String(id));
+            if (!item) return;
+            const currentStage = STAGES[item.status];
+            if (!currentStage || !currentStage.prev) return;
+
+            pendingRevertId = String(id);
+            const cntrEl = document.getElementById('revert-confirm-cntr');
+            const fromEl = document.getElementById('revert-confirm-from');
+            const toEl = document.getElementById('revert-confirm-to');
+
+            if (cntrEl) cntrEl.textContent = item.cntr || 'A DEFINIR';
+            if (fromEl) fromEl.textContent = currentStage.short || item.status;
+            if (toEl) toEl.textContent = STAGES[currentStage.prev]?.short || currentStage.prev;
+
+            openModal('revert-confirm-modal');
+        };
+
+        window.confirmRevertStage = async function() {
+            const idToRevert = pendingRevertId;
+            pendingRevertId = null;
+            closeModal('revert-confirm-modal');
+
+            if (!idToRevert) return;
+            const item = containers.find(c => String(c.id) === String(idToRevert));
             if (!item) return;
             const currentStage = STAGES[item.status];
             if (!currentStage || !currentStage.prev) return;
@@ -3038,53 +3097,6 @@
         // =========================================================================
         // INICIALIZAÇÃO DO SISTEMA
         // =========================================================================
-        let lastImmediateActionKey = '';
-        let lastImmediateActionTime = 0;
-
-        function runCardActionImmediate(action, id) {
-            if (!action || !id) return false;
-            const now = Date.now();
-            const key = `${action}:${id}`;
-            if (key === lastImmediateActionKey && (now - lastImmediateActionTime) < 350) {
-                return true;
-            }
-            lastImmediateActionKey = key;
-            lastImmediateActionTime = now;
-
-            if (action === 'step') {
-                window.openStepModal(id);
-                return true;
-            }
-            if (action === 'revert') {
-                window.revertStage(id);
-                return true;
-            }
-            if (action === 'duplicate') {
-                window.duplicateContainer(id);
-                return true;
-            }
-            if (action === 'edit') {
-                window.openEditModal(id);
-                return true;
-            }
-            if (action === 'delete') {
-                window.deleteContainer(id);
-                return true;
-            }
-            return false;
-        }
-
-        document.addEventListener('pointerdown', (event) => {
-            if (event.button !== undefined && event.button !== 0) return;
-            const btn = event.target?.closest?.('button[data-action][data-id]');
-            if (!btn) return;
-            const action = btn.getAttribute('data-action');
-            const id = btn.getAttribute('data-id');
-            event.preventDefault();
-            event.stopPropagation();
-            runCardActionImmediate(action, id);
-        }, { capture: true, passive: false });
-
         activeSession = readSession();
         applyAuthUI();
         populateClientSelect('VIX');

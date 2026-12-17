@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -172,7 +173,7 @@
                     <span class="p-1.5 rounded-lg bg-slate-100 text-slate-600"><i class="fa-solid fa-layer-group text-xs"></i></span>
                 </div>
                 <div class="text-2xl font-extrabold text-slate-800" id="count-ALL">0</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">Total no painel</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Pendentes no pátio</div>
             </button>
 
             <button onclick="setStatusFilter('PROGRAMADO')" id="kpi-PROGRAMADO" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm hover:border-slate-400 transition cursor-pointer">
@@ -254,6 +255,24 @@
                             <option value="HAPAG-LLOYD">Armador: HAPAG-LLOYD</option>
                             <option value="OUTRO">Armador: OUTRO</option>
                         </select>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl px-2 py-1">
+                        <select id="date-type-filter" onchange="setDateFilter()"
+                            class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer">
+                            <option value="ANY">Data: Qualquer etapa</option>
+                            <option value="CARREGOU">Carregou</option>
+                            <option value="FATUROU">Faturou</option>
+                            <option value="RETIRADO">Retirado</option>
+                            <option value="CHEGADA">Chegada Vazio</option>
+                            <option value="PROG">Programação</option>
+                        </select>
+                        <input type="date" id="date-value-filter" onchange="setDateFilter()"
+                            class="bg-transparent text-xs font-mono font-semibold text-slate-700 focus:outline-none cursor-pointer">
+                        <button type="button" onclick="clearDateFilter()" id="btn-clear-date" title="Limpar filtro de data"
+                            class="hidden px-1.5 py-0.5 text-slate-400 hover:text-rose-600 rounded-lg transition cursor-pointer">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
                     </div>
 
                     <div class="bg-slate-100 p-1 rounded-xl border border-slate-200 flex items-center">
@@ -1250,6 +1269,8 @@
         let currentClientFilter = 'TODOS';
         let currentStatusFilter = 'ALL';
         let currentArmadorFilter = 'TODOS';
+        let currentDateTypeFilter = 'ANY';
+        let currentDateValueFilter = '';
         let currentViewMode = 'TABLE';
         let cloudConnected = false;
         let cloudErrorCode = null;
@@ -1655,7 +1676,7 @@
 
         function scheduleRenderApp(immediate = false) {
             if (immediate) {
-                clearTimeout(renderDebounceTimer);
+                if (renderDebounceTimer) clearTimeout(renderDebounceTimer);
                 pendingRenderAfterInteraction = false;
                 window.renderApp();
                 return;
@@ -1664,7 +1685,7 @@
                 pendingRenderAfterInteraction = true;
                 return;
             }
-            clearTimeout(renderDebounceTimer);
+            if (renderDebounceTimer) clearTimeout(renderDebounceTimer);
             renderDebounceTimer = setTimeout(() => {
                 if (isUserInteractingWithFormOrModal()) {
                     pendingRenderAfterInteraction = true;
@@ -1675,16 +1696,35 @@
             }, 120);
         }
 
-        document.addEventListener('focusout', () => {
-            if (pendingRenderAfterInteraction) {
-                setTimeout(() => {
-                    if (!isUserInteractingWithFormOrModal() && pendingRenderAfterInteraction) {
-                        pendingRenderAfterInteraction = false;
-                        window.renderApp();
-                    }
-                }, 80);
+        function matchesDateFilter(item) {
+            if (!currentDateValueFilter) return true;
+            const target = currentDateValueFilter;
+            const hasDate = (iso) => typeof iso === 'string' && iso.startsWith(target);
+
+            if (currentDateTypeFilter === 'CARREGOU') {
+                return hasDate(item.loadStart) || hasDate(item.loadEnd);
             }
-        });
+            if (currentDateTypeFilter === 'FATUROU') {
+                return hasDate(item.nfTime);
+            }
+            if (currentDateTypeFilter === 'RETIRADO') {
+                return hasDate(item.pickupTime);
+            }
+            if (currentDateTypeFilter === 'CHEGADA') {
+                return hasDate(item.arrivalTime);
+            }
+            if (currentDateTypeFilter === 'PROG') {
+                return hasDate(item.schedTime);
+            }
+            return (
+                hasDate(item.schedTime) ||
+                hasDate(item.arrivalTime) ||
+                hasDate(item.loadStart) ||
+                hasDate(item.loadEnd) ||
+                hasDate(item.nfTime) ||
+                hasDate(item.pickupTime)
+            );
+        }
 
         function getFilteredContainers(ignoreStatus = false) {
             const search = (document.getElementById('search-input')?.value || '').trim().toUpperCase();
@@ -1693,7 +1733,14 @@
                 .filter(c => {
                     if (currentClientFilter !== 'TODOS' && c.client !== currentClientFilter) return false;
                     if (currentArmadorFilter !== 'TODOS' && c.armador !== currentArmadorFilter) return false;
-                    if (!ignoreStatus && currentStatusFilter !== 'ALL' && c.status !== currentStatusFilter) return false;
+                    if (!matchesDateFilter(c)) return false;
+                    if (!ignoreStatus) {
+                        if (currentStatusFilter === 'ALL') {
+                            if (c.status === 'PROGRAMADO' || c.status === 'RETIRADO') return false;
+                        } else if (c.status !== currentStatusFilter) {
+                            return false;
+                        }
+                    }
 
                     if (search) {
                         const hay = [
@@ -1735,9 +1782,10 @@
         function updateKPIsAndTabs() {
             const baseList = getFilteredContainers(true);
 
-            const counts = { ALL: baseList.length, PROGRAMADO: 0, VAZIO_PATIO: 0, CARREGANDO: 0, CARREGADO_NF: 0, PARA_RETIRAR: 0, RETIRADO: 0 };
+            const counts = { ALL: 0, PROGRAMADO: 0, VAZIO_PATIO: 0, CARREGANDO: 0, CARREGADO_NF: 0, PARA_RETIRAR: 0, RETIRADO: 0 };
             baseList.forEach(c => {
                 if (counts[c.status] !== undefined) counts[c.status]++;
+                if (c.status !== 'PROGRAMADO' && c.status !== 'RETIRADO') counts.ALL++;
             });
 
             Object.keys(counts).forEach(key => {
@@ -2416,6 +2464,28 @@
             renderApp();
         };
 
+        window.setDateFilter = function() {
+            const typeEl = document.getElementById('date-type-filter');
+            const valEl = document.getElementById('date-value-filter');
+            const clearBtn = document.getElementById('btn-clear-date');
+            currentDateTypeFilter = typeEl ? typeEl.value : 'ANY';
+            currentDateValueFilter = valEl ? valEl.value : '';
+            if (clearBtn) {
+                if (currentDateValueFilter) clearBtn.classList.remove('hidden');
+                else clearBtn.classList.add('hidden');
+            }
+            renderApp();
+        };
+
+        window.clearDateFilter = function() {
+            const valEl = document.getElementById('date-value-filter');
+            const clearBtn = document.getElementById('btn-clear-date');
+            if (valEl) valEl.value = '';
+            currentDateValueFilter = '';
+            if (clearBtn) clearBtn.classList.add('hidden');
+            renderApp();
+        };
+
         window.setViewMode = function(mode) {
             currentViewMode = mode;
             ['TABLE', 'KANBAN', 'DASHBOARD'].forEach(m => {
@@ -2900,3 +2970,4 @@
     </script>
 </body>
 </html>
+```

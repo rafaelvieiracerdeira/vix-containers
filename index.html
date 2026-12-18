@@ -2190,7 +2190,7 @@
                 computeSlaMetric(
                     'Tempo p/ Carregamento',
                     'Chegada Vazio → Início Carga',
-                    120,
+                    1440,
                     item => calcDiffMinutes(item.arrivalTime, item.loadStart)
                 ),
                 computeSlaMetric(
@@ -2202,13 +2202,13 @@
                 computeSlaMetric(
                     'Tempo p/ Faturamento',
                     'Fim Carga → Emissão NF / D.P.',
-                    90,
+                    720,
                     item => calcDiffMinutes(item.loadEnd, item.nfTime)
                 ),
                 computeSlaMetric(
                     'Tempo p/ Retirada',
                     'Emissão NF → Saída / Retirada',
-                    120,
+                    2880,
                     item => calcDiffMinutes(item.nfTime, item.pickupTime)
                 )
             ];
@@ -2231,7 +2231,7 @@
                     avgLoadStart,
                     avgBilling
                 };
-            });
+            }).sort((a, b) => b.total - a.total);
 
             const armadores = ['LOGIN', 'MERCOSUL', 'MSC', 'MAERSK', 'CMA CGM', 'HAPAG-LLOYD', 'OUTRO'];
             const byArmador = armadores.map(arm => ({
@@ -2351,7 +2351,7 @@
 
                         <div class="space-y-3.5">
                             ${slaCards.map((sla, idx) => {
-                                const targets = [120, 180, 90, 120];
+                                const targets = [1440, 180, 720, 2880];
                                 const targetMins = targets[idx] || 120;
                                 const durations = baseList
                                     .map(item => {
